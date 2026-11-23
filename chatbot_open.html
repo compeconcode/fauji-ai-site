@@ -82,6 +82,19 @@
   .toolbar button.active-up { background: #e6f4ea; color: var(--green); }
   .toolbar button.active-down { background: #fdeaea; color: #b3261e; }
   .toolbar .feedback-status { font-size: 12px; color: #888; margin-left: 6px; }
+  /* thumbs-down form */
+  .fb-form { margin-top: 8px; padding: 12px; border: 1px solid #e3e3e3; border-radius: 12px; background: #fafafa; max-width: 520px; }
+  .fb-form .fb-title { font-size: 13px; font-weight: 600; color: #444; margin-bottom: 8px; }
+  .fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fb-chip { border: 1px solid #d0d0d0; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13px; color: #444; cursor: pointer; }
+  .fb-chip:hover { background: #f0f0f0; }
+  .fb-chip.on { background: #fdeaea; border-color: #b3261e; color: #b3261e; }
+  .fb-form textarea { width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid #d0d0d0; border-radius: 8px; padding: 8px 10px;
+                      font: inherit; font-size: 16px; resize: vertical; min-height: 56px; }
+  .fb-actions { margin-top: 8px; display: flex; gap: 8px; }
+  .fb-actions button { border: 1px solid #d0d0d0; background: #fff; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  .fb-actions button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .fb-actions button:disabled { opacity: .6; cursor: default; }
   .truncated-note { font-size: 12px; color: #b45309; font-style: italic; margin-top: 6px; }
 
   .sources { margin-top: 8px; font-size: 12px; color: #555; }
@@ -460,7 +473,8 @@ async function streamAssistantReply() {
   const docIds = docs.filter(d => d.doc_id && !d.busy).map(d => d.doc_id);
   const planText = (window.currentPlanContext && window.currentPlanContext()) || "";   // attached patrol plan (skills/skills_panel.js)
   const aircraftIds = (window.currentAircraftContext && window.currentAircraftContext()) || null;   // attached aircraft (same file)
-  messages[placeholderIndex].with_doc = docIds.length > 0 || !!planText;               // such turns are kept out of the logs
+  messages[placeholderIndex].with_doc = docIds.length > 0;                             // only uploaded-file turns are kept out of the logs
+  messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft' : null);   // follow-ups in a skill chat are logged with this label (the plan itself never is)
 
   try {
     const resp = await fetch(CHAT_URL, {
@@ -633,16 +647,76 @@ function stopStreaming() {
   if (currentController) currentController.abort();
 }
 
+const FEEDBACK_REASONS = [['wrong', 'Factually wrong'], ['outdated', 'Outdated information'], ['not_relevant', "Doesn't answer my question"],
+                          ['incomplete', 'Incomplete'], ['repeats', "Repeats itself or doesn't stop"], ['sources', "Sources don't match the answer"],
+                          ['other', 'Other']];
+
+function closeFeedbackForm(index) { const f = document.getElementById(`fb-form-${index}`); if (f) f.remove(); }
+
+// The thumbs-down form: tick what went wrong and/or write a comment. The vote itself has already been saved (vote_ below);
+// this sends a second record with the same turn_id (server: POST /feedback/details).
+function openFeedbackForm(index, turnId, statusEl) {
+  const host = document.getElementById(`msg-${index}`);
+  if (!host || document.getElementById(`fb-form-${index}`)) return;
+  const form = document.createElement('div');
+  form.className = 'fb-form';
+  form.id = `fb-form-${index}`;
+  const title = document.createElement('div');
+  title.className = 'fb-title';
+  title.textContent = 'What went wrong? (optional)';
+  form.appendChild(title);
+  const chips = document.createElement('div');
+  chips.className = 'fb-chips';
+  FEEDBACK_REASONS.forEach(([id, label]) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'fb-chip';
+    chip.dataset.reason = id;
+    chip.textContent = label;
+    chip.setAttribute('aria-pressed', 'false');
+    chip.onclick = () => { const on = chip.classList.toggle('on'); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    chips.appendChild(chip);
+  });
+  form.appendChild(chips);
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Tell us more (optional)';
+  ta.maxLength = 2000;
+  form.appendChild(ta);
+  const actions = document.createElement('div');
+  actions.className = 'fb-actions';
+  const sendB = document.createElement('button');
+  sendB.type = 'button'; sendB.className = 'primary'; sendB.textContent = 'Send';
+  const skipB = document.createElement('button');
+  skipB.type = 'button'; skipB.textContent = 'Skip';
+  skipB.onclick = () => closeFeedbackForm(index);
+  sendB.onclick = async () => {
+    const reasons = Array.from(form.querySelectorAll('.fb-chip.on')).map(c => c.dataset.reason);
+    const comment = ta.value.trim();
+    if (!reasons.length && !comment) { closeFeedbackForm(index); return; }
+    sendB.disabled = true;
+    try {
+      const resp = await fetch(FEEDBACK_URL + '/details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+        body: JSON.stringify({ turn_id: turnId, reasons, comment: comment || null })
+      });
+      if (resp.ok) { statusEl.textContent = 'thanks, feedback saved'; closeFeedbackForm(index); }
+      else { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+    } catch (e) { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+  };
+  actions.appendChild(sendB);
+  actions.appendChild(skipB);
+  form.appendChild(actions);
+  host.appendChild(form);
+}
+
 async function vote_(index, turnId, voteValue, upBtn, downBtn) {
   messages[index].vote = voteValue;
   upBtn.className = voteValue === 'up' ? 'active-up' : '';
   downBtn.className = voteValue === 'down' ? 'active-down' : '';
 
   const feedbackStatus = document.getElementById(`feedback-status-${index}`);
-  let comment = null;
-  if (voteValue === 'down') {
-    comment = prompt("Optional: what was wrong with this response? (leave blank to skip)");
-  }
+  if (voteValue === 'up') closeFeedbackForm(index);
 
   feedbackStatus.textContent = "saving...";
   try {
@@ -652,8 +726,9 @@ async function vote_(index, turnId, voteValue, upBtn, downBtn) {
       body: JSON.stringify({
         turn_id: turnId,
         vote: voteValue,
-        comment: comment || null,
+        comment: null,                                  // the written comment now comes from the form (/feedback/details)
         with_document: !!messages[index].with_doc,
+        skill: messages[index].skill || null,
         messages: messages.slice(0, index + 1).map(m => ({ role: m.role, content: m.content }))
       })
     });
@@ -661,6 +736,7 @@ async function vote_(index, turnId, voteValue, upBtn, downBtn) {
   } catch (e) {
     feedbackStatus.textContent = "failed to save feedback";
   }
+  if (voteValue === 'down') openFeedbackForm(index, turnId, feedbackStatus);
 }
 syncInput();
 </script>
