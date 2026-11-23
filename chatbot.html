@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>fauji.ai: AI assistant who speaks Indian Armed Forces language</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiLoaded = true; if (window.gsiReady) window.gsiReady();"></script>
 <link rel="stylesheet" href="skills/skills_panel.css">
 <style>
   /* v4 look. Loaded after skills_panel.css so these rules win where both set the same thing. */
@@ -166,9 +167,45 @@
     .sp-head { padding: 10px 12px; }
     .sp-head button { padding: 7px 12px; }
   }
+
+  /* sign-in screen (covers the page until the user has signed in with Google) */
+  #signin { position: fixed; inset: 0; z-index: 1000; background: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #signin[hidden] { display: none; }
+  .signin-card { width: 100%; max-width: 380px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .signin-card .logo { width: 52px; height: 52px; border-radius: 14px; font-size: 28px; }
+  .signin-card h1 { margin: 6px 0 0; font-size: 26px; letter-spacing: -0.01em; }
+  .signin-card h1 span { color: var(--green); }
+  .signin-card p { margin: 0; color: #666; font-size: 14px; line-height: 1.5; }
+  #gsiButton { min-height: 44px; margin: 14px 0 4px; display: flex; justify-content: center; }
+  .signin-msg { color: #b3261e !important; font-size: 13px !important; min-height: 18px; }
+  .signin-note { color: #888 !important; font-size: 12px !important; }
+
+  /* account button in the header: first letter of the Gmail address, menu with the address and Sign out */
+  #userWrap { position: relative; }
+  #userWrap[hidden] { display: none; }
+  #userBtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #eef6f1; border: 1px solid var(--green);
+             color: var(--green); font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+  #userMenu { position: absolute; right: 0; top: 38px; z-index: 60; min-width: 220px; max-width: 280px; background: #fff;
+              border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 12px; }
+  #userMenu[hidden] { display: none; }
+  #userEmail { font-size: 13px; color: #555; margin-bottom: 10px; overflow-wrap: anywhere; }
+  #signOutBtn { width: 100%; border: 1px solid #d9d9d9; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+  #signOutBtn:hover { background: #f4f4f4; }
+  @media (max-width: 700px) { #userBtn { width: 36px; height: 36px; } }
 </style>
 </head>
 <body>
+
+<div id="signin">
+  <div class="signin-card">
+    <div class="logo" aria-hidden="true">F</div>
+    <h1>fauji<span>.ai</span></h1>
+    <p>Sign in with your Google account to use the assistant.</p>
+    <div id="gsiButton"></div>
+    <p class="signin-msg" id="signinMsg"></p>
+    <p class="signin-note">Feedback you give (thumbs up or down) is saved together with your Google email address and the conversation up to that answer.</p>
+  </div>
+</div>
 
 <div id="layout">
 <div id="chatCol">
@@ -185,6 +222,13 @@
     <button id="newChatBtn" class="hbtn" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
     <button id="infoBtn" class="hbtn" title="How this works" aria-label="How this works">?</button>
     <button id="skillsBtn" title="Open the skills panel (patrol planner, aircraft specifications)">Skills</button>
+    <div id="userWrap" hidden>
+      <button id="userBtn" class="hbtn" aria-haspopup="true" aria-label="Account"></button>
+      <div id="userMenu" hidden>
+        <div id="userEmail"></div>
+        <button id="signOutBtn" type="button">Sign out</button>
+      </div>
+    </div>
   </div>
 </div>
 <div id="about" hidden>
@@ -256,13 +300,102 @@
 </div><!-- /layout -->
 
 <script>
-// Fill in the URL Cloudflare Tunnel gives you for THIS server (port 8001 on
-// the GPU side), and the same API key you set with FAUJI_LLM_API_KEY.
+// CHAT_URL / FEEDBACK_URL: the address of the chatbot server (the tunnel watchdog keeps these two lines current).
 const CHAT_URL = "https://gaps-sharon-encouraged-editorial.trycloudflare.com/chat";
 const FEEDBACK_URL = "https://gaps-sharon-encouraged-editorial.trycloudflare.com/feedback";
+// The shared API key is no longer in this page: requests are signed in with Google (below). The name stays,
+// empty, because skills/skills_panel.js still puts it in its request headers; the fetch wrapper below drops that header.
 const API_KEY = "7k9P_m2xL$8vQW1zR#5bN0uY4tE9aC3iO7pK8wF2mS0vX5jZ1dH4gL6qT9yU3eI";
 const UPLOAD_URL = CHAT_URL.replace(/\/chat$/, '/upload');   // follows CHAT_URL, so the tunnel watchdog needs no change
 const MAX_FILE_MB = 20, MAX_DOCS = 3;
+
+// ---------------------------------------------------------------- Google sign-in
+// The page signs in with Google and gets an "ID token": a signed piece of text saying which Gmail address this is,
+// valid for about an hour. The fetch wrapper below adds it to every request to the chatbot server; the SERVER checks
+// it (server/auth.py), the page only reads the email out of it to show it. The token lives in this browser tab
+// (sessionStorage) and is never logged. When it has expired the sign-in screen comes back, and the request that was
+// waiting is sent as soon as the user has signed in.
+const GOOGLE_CLIENT_ID = "513602299276-sr33di2735or48gkv9n5lsl91tf2ib4o.apps.googleusercontent.com";
+const TOKEN_KEY = 'fauji.idToken';
+const BACKEND_ORIGIN = new URL(CHAT_URL, location.href).origin;
+let idToken = null, googleReady = false;
+const tokenWaiters = [];                 // requests waiting for a (new) token
+try { idToken = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+
+function tokenInfo(t) {                  // what the token says (for display and the expiry check only)
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; }
+}
+function tokenValid(t) { const p = t && tokenInfo(t); return !!(p && p.exp * 1000 > Date.now() + 60000); }   // at least a minute left
+function saveToken(t) {
+  idToken = t;
+  try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+}
+function getIdToken() {
+  if (tokenValid(idToken)) return Promise.resolve(idToken);
+  return new Promise(resolve => { tokenWaiters.push(resolve); showSignIn(); });
+}
+function showSignIn(msg) {
+  document.getElementById('signin').hidden = false;
+  document.getElementById('signinMsg').textContent = msg || '';
+  document.getElementById('userWrap').hidden = true;
+  if (googleReady) { try { google.accounts.id.prompt(); } catch (e) {} }   // a returning user is signed in again with one tap
+}
+function updateUserUi() {
+  const p = tokenValid(idToken) ? tokenInfo(idToken) : null;
+  const email = (p && p.email) || '';
+  document.getElementById('signin').hidden = !!email;
+  document.getElementById('userWrap').hidden = !email;
+  document.getElementById('userBtn').textContent = email ? email[0].toUpperCase() : '';
+  document.getElementById('userBtn').title = email;
+  document.getElementById('userEmail').textContent = email;
+}
+function onGoogleCredential(resp) {
+  if (!resp || !resp.credential) return;
+  saveToken(resp.credential);
+  updateUserUi();
+  tokenWaiters.splice(0).forEach(resolve => resolve(idToken));
+}
+function initGoogle() {
+  if (googleReady || !window.google || !google.accounts) return;
+  googleReady = true;
+  document.getElementById('signinMsg').textContent = '';
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, auto_select: true });
+  google.accounts.id.renderButton(document.getElementById('gsiButton'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
+  if (!tokenValid(idToken)) google.accounts.id.prompt();
+}
+function signOut() {                     // forget the token and everything kept in this tab (conversation, plan), then start fresh
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  location.reload();
+}
+window.gsiReady = initGoogle;            // called by the <script> tag that loads Google's code, once it has loaded
+if (window.__gsiLoaded) initGoogle();
+updateUserUi();                          // already signed in (page refresh within the hour)? hide the sign-in screen
+setTimeout(() => { if (!googleReady && !tokenValid(idToken)) showSignIn('Google sign-in could not be loaded. Check your internet connection and reload the page.'); }, 8000);
+document.getElementById('userBtn').onclick = e => { e.stopPropagation(); const m = document.getElementById('userMenu'); m.hidden = !m.hidden; };
+document.addEventListener('click', () => { document.getElementById('userMenu').hidden = true; });
+document.getElementById('userMenu').onclick = e => e.stopPropagation();
+document.getElementById('signOutBtn').onclick = signOut;
+
+// Every request to the chatbot server (chat, feedback, upload, skills; this page and skills/skills_panel.js alike) goes
+// through here: the Google token is added in place of the old API key. A 401 means the server did not accept the token
+// (for example it expired): sign in again, once, and send the request again.
+const _fetch = window.fetch.bind(window);
+window.fetch = async function (input, init) {
+  const url = typeof input === 'string' ? input : ((input && input.url) || '');
+  let origin = ''; try { origin = new URL(url, location.href).origin; } catch (e) {}
+  if (origin !== BACKEND_ORIGIN) return _fetch(input, init);
+  const send = async () => {
+    const token = await getIdToken();
+    const headers = new Headers((init && init.headers) || {});
+    headers.delete('x-api-key');
+    headers.set('Authorization', 'Bearer ' + token);
+    return _fetch(input, Object.assign({}, init, { headers }));
+  };
+  let resp = await send();
+  if (resp.status === 401) { saveToken(null); resp = await send(); }
+  return resp;
+};
 
 function makeSessionId() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
