@@ -255,6 +255,18 @@
     hideOffer();
   };
 
+  // called by the chat page when you switch chats, so the plan and the aircraft stay with the chat they were attached
+  // in: getPlanChatState() gives what is attached now, setPlanChatState(state) puts a chat's state back
+  window.getPlanChatState = () => ({ planText, planAttached, airList: airList.slice(), airAttached });
+  window.setPlanChatState = (st) => {
+    st = st || {};
+    planText = String(st.planText || ""); planAttached = !!planText && !!st.planAttached;
+    savePlanState(); renderPlanChip();
+    airList = Array.isArray(st.airList) ? st.airList.slice() : []; airAttached = airList.length > 0 && !!st.airAttached;
+    saveAircraftState(); renderAircraftChip();
+    hideOffer();
+  };
+
   function savePlanState() {
     try { sessionStorage.setItem(PLAN_TEXT_KEY, planText); sessionStorage.setItem(PLAN_ATTACHED_KEY, planAttached ? "1" : "0"); }
     catch (e) {}
