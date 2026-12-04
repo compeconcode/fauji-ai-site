@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a5c3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="fauji.ai">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>fauji.ai: AI assistant who speaks Indian Armed Forces language</title>
+<!-- Libraries are kept in vendor/ (no CDN), so the page itself does not depend on outside sites. -->
+<script src="vendor/marked-4.3.0.min.js"></script>
+<script src="vendor/purify-3.5.1.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiLoaded = true; if (window.gsiReady) window.gsiReady();"></script>
+<link rel="stylesheet" href="skills/skills_panel.css">
+<style>
+/* =====================================================================================
+   chatbot_new.html: the same chat as chatbot.html (same server, sign-in, streaming, uploads,
+   feedback and Skills panel), with a Claude-style layout:
+     [ sidebar: new chat, search, saved chats ] [ chat ] [ Skills panel OR file viewer ]
+   Saved chats are kept in this browser (localStorage), separately for each Google account.
+   ===================================================================================== */
+:root {
+  --green: #1a5c3f; --green-hover: #144a33; --green-soft: #e8f1ec;
+  --bg: #faf9f5; --side: #f3f2ec; --surface: #ffffff; --surface-2: #efede6;
+  --line: rgba(31, 30, 29, .13); --text: #1f1e1d; --muted: #73726c; --code: #f3f2ec;
+  --serif: "Source Serif 4", "Source Serif Pro", Georgia, Cambria, "Times New Roman", serif;
+  --sans: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+html.dark {
+  --green: #3f9a6e; --green-hover: #4fb07f; --green-soft: rgba(63, 154, 110, .16);
+  --bg: #262624; --side: #1f1e1d; --surface: #30302e; --surface-2: #3a3936;
+  --line: rgba(222, 220, 209, .14); --text: #f5f4ee; --muted: #a6a39a; --code: #1f1e1d;
+}
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+html.dark { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); color: var(--text); background: var(--bg); }
+button { font-family: inherit; color: inherit; }
+svg { flex: none; }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+#app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* ---------------------------------------------------------------- left sidebar */
+#sidebar { flex: none; width: 272px; display: flex; flex-direction: column; background: var(--side);
+           border-right: 1px solid var(--line); transition: width .18s ease; overflow: hidden; }
+#app.side-collapsed #sidebar { width: 56px; }
+.sb-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 8px 14px; min-height: 56px; }
+.sb-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
+.sb-brand span { color: var(--green); }
+.logo { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--green); color: #fff;
+        display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+.icon-btn { flex: none; width: 34px; height: 34px; border: none; background: none; border-radius: 8px; color: var(--muted);
+            display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.sb-nav { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; }
+.sb-item { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; border-radius: 9px;
+           padding: 8px 8px; font-size: 14.5px; cursor: pointer; text-align: left; white-space: nowrap; }
+.sb-item:hover { background: var(--surface-2); }
+.sb-item .ic { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); flex: none; }
+.sb-item.primary { font-weight: 600; }
+.sb-item.primary .ic { background: var(--green); color: #fff; }
+.sb-item.primary:hover .ic { background: var(--green-hover); }
+#searchBox { margin: 4px 12px 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 9px;
+             background: var(--surface); padding: 6px 9px; }
+#searchBox[hidden] { display: none; }
+#searchInput { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 14px; color: var(--text); }
+.sb-label { padding: 16px 16px 6px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+#chatList { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+.chat-row { position: relative; display: flex; align-items: center; border-radius: 9px; }
+.chat-row:hover, .chat-row.active { background: var(--surface-2); }
+.chat-row > button.open { flex: 1; min-width: 0; border: none; background: none; text-align: left; padding: 8px 10px; font-size: 14px;
+                          cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.chat-row .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chat-row .tag { flex: none; font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; line-height: 16px; }
+.chat-row.loading { opacity: .55; }
+.chat-row.loading .tt::after { content: ' …'; }
+.sb-retry { border: none; background: none; padding: 0; color: var(--green); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.chat-row .more { opacity: 0; margin-right: 2px; width: 28px; height: 28px; }
+.chat-row:hover .more, .chat-row.active .more, .chat-row .more[aria-expanded="true"] { opacity: 1; }
+.chat-row input { flex: 1; margin: 3px; border: 1px solid var(--green); border-radius: 7px; padding: 5px 8px; font: inherit; font-size: 14px;
+                  background: var(--surface); color: var(--text); outline: none; }
+.row-menu { position: absolute; right: 4px; top: 36px; z-index: 70; width: 150px; background: var(--surface); border: 1px solid var(--line);
+            border-radius: 11px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px; }
+.row-menu button { display: flex; width: 100%; align-items: center; gap: 8px; border: none; background: none; padding: 7px 9px;
+                   border-radius: 7px; font-size: 13.5px; cursor: pointer; text-align: left; }
+.row-menu button:hover { background: var(--surface-2); }
+.row-menu button.danger { color: #c0392b; }
+.sb-empty { padding: 6px 10px; font-size: 13px; color: var(--muted); }
+.sb-bottom { border-top: 1px solid var(--line); padding: 10px; display: flex; align-items: center; gap: 8px; position: relative; }
+#userBtn { width: 32px; height: 32px; flex: none; border-radius: 50%; border: none; background: var(--text); color: var(--bg);
+           font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.sb-user { flex: 1; min-width: 0; line-height: 1.25; white-space: nowrap; }
+#userEmail { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.sb-user small { font-size: 11.5px; color: var(--muted); }
+#userMenu { position: fixed; left: 10px; bottom: 56px; z-index: 200; width: 240px; background: var(--surface); border: 1px solid var(--line);
+            border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 6px; }
+#userMenu[hidden] { display: none; }
+#userMenu button { display: block; width: 100%; text-align: left; border: none; background: none; border-radius: 8px; padding: 8px 10px; font-size: 13.5px; cursor: pointer; }
+#userMenu button:hover { background: var(--surface-2); }
+#userMenu button[hidden] { display: none; }
+#app.side-collapsed .sb-hide { display: none !important; }
+#app.side-collapsed .sb-top { justify-content: center; padding: 12px 0 8px; }
+#app.side-collapsed .sb-nav { align-items: center; }
+#app.side-collapsed .sb-item { width: auto; padding: 6px; }
+#app.side-collapsed .sb-bottom { justify-content: center; }
+#sideBackdrop { display: none; }
+
+/* ---------------------------------------------------------------- chat column */
+#layout { flex: 1 1 auto; display: flex; min-width: 0; height: 100vh; height: 100dvh; }
+#chatCol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+#topRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; min-height: 56px; }
+#menuBtn { display: none; }
+#headBtns { display: flex; align-items: center; gap: 6px; flex: none; }
+.hbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.hbtn:hover { background: var(--surface-2); }
+#skillsBtn { border: 1px solid var(--green); background: var(--surface); color: var(--green); border-radius: 9px; padding: 6px 12px; font-size: 13px; }
+#skillsBtn:hover { background: var(--green-soft); }
+#layout.open #skillsBtn { background: var(--green); color: #fff; }
+#about { margin: 0 auto 8px; width: min(760px, calc(100% - 28px)); padding: 10px 14px; font-size: 13px; line-height: 1.5; color: var(--muted);
+         background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+#about[hidden] { display: none; }
+#about p { margin: 0; }
+
+.col { width: 100%; max-width: 768px; margin: 0 auto; padding: 0 20px; }
+#chatWindow { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 26px;
+              padding: 14px max(20px, calc((100% - 728px) / 2)) 28px; overscroll-behavior: contain; }
+
+/* messages */
+.msg { line-height: 1.65; font-size: 15.5px; }
+.msg.user { align-self: flex-end; max-width: 85%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.msg.user .bubble { background: var(--surface-2); padding: 10px 16px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user .files { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.msg.assistant { align-self: stretch; min-width: 0; }
+.msg.assistant .response { font-family: var(--serif); font-size: 16.5px; line-height: 1.7; overflow-wrap: anywhere; }
+.response > :first-child { margin-top: 0; }
+.response p { margin: 0 0 12px; }
+.response ul, .response ol { margin: 0 0 12px; padding-left: 24px; }
+.response li { margin-bottom: 4px; }
+.response h1, .response h2, .response h3 { font-family: var(--serif); line-height: 1.3; margin: 18px 0 8px; }
+.response strong { font-weight: 650; }
+.response a { color: var(--green); }
+.response code { font-family: var(--mono); font-size: 13.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+.response pre { line-height: 1.55; font-size: 13.5px; background: var(--code); border: 1px solid var(--line); padding: 12px 14px; border-radius: 10px; overflow-x: auto; }
+.response pre code { background: none; padding: 0; }
+.response blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+.response table { border-collapse: collapse; margin: 0; font-family: var(--sans); font-size: 14px; }
+.response th, .response td { border-bottom: 1px solid var(--line); padding: 7px 12px; text-align: left; vertical-align: top; }
+.response th { font-weight: 600; }
+
+/* code blocks and tables get a small header with Copy / Open buttons (like Claude) */
+.block { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code); font-family: var(--sans); }
+.block-head { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.block-head .grow { flex: 1; }
+.block-head button { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+                     display: inline-flex; align-items: center; gap: 4px; }
+.block-head button:hover { background: var(--surface-2); color: var(--text); }
+.block pre { margin: 0; border: none; border-radius: 0; }
+.block .table-wrap { overflow-x: auto; background: var(--bg); }
+
+/* waiting indicator while the first words are on their way */
+body:has(#stopBtn:not(:disabled)) .msg.assistant .response:empty::after {
+  content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--green); border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* toolbar under each answer */
+.toolbar { margin-top: 8px; display: flex; gap: 2px; align-items: center; }
+.toolbar button { border: none; background: none; border-radius: 7px; padding: 6px 7px; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; }
+.toolbar button:hover { background: var(--surface-2); color: var(--text); }
+.toolbar button.copied { color: var(--green); }
+.toolbar button.active-up { background: var(--green-soft); color: var(--green); }
+.toolbar button.active-down { background: rgba(179, 38, 30, .12); color: #c0392b; }
+.toolbar .feedback-status { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.fb-form { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); max-width: 520px; }
+.fb-form .fb-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.fb-chip:hover { background: var(--surface-2); }
+.fb-chip.on { background: rgba(179, 38, 30, .1); border-color: #c0392b; color: #c0392b; }
+.fb-form textarea { width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit;
+                    font-size: 15px; resize: vertical; min-height: 56px; background: var(--bg); color: var(--text); }
+.fb-actions { margin-top: 8px; display: flex; gap: 8px; }
+.fb-actions button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+.fb-actions button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.fb-actions button:disabled { opacity: .6; cursor: default; }
+.truncated-note { font-size: 12px; color: #b45309; font-style: italic; margin-top: 6px; }
+
+/* sources: a "Sources" row of chips; a chip opens the excerpt in the right panel */
+.sources { margin-top: 12px; }
+.sources-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.src-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.src-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 280px; border: 1px solid var(--line); background: var(--surface);
+            border-radius: 9px; padding: 5px 9px 5px 6px; font-size: 12.5px; cursor: pointer; }
+.src-chip:hover { border-color: var(--muted); }
+.src-chip .n { flex: none; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; background: var(--surface-2); color: var(--muted);
+               font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.src-chip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-chip.uploaded { border-color: var(--green); color: var(--green); }
+
+/* welcome screen: greeting, then the input box in the middle, then example questions */
+#welcome, #examples { display: none; }
+#chatCol.empty #chatWindow { display: none; }
+#chatCol.empty #welcome { display: flex; margin-top: auto; flex-direction: column; align-items: center; gap: 10px; padding: 0 20px 22px; text-align: center; }
+#chatCol.empty #examples { display: grid; margin-bottom: auto; }
+#chatCol.empty #composer { flex: none; }
+#welcome h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 4vw, 38px); letter-spacing: -.01em;
+              display: flex; align-items: center; gap: 12px; }
+#welcome h1 .logo { width: 38px; height: 38px; border-radius: 11px; font-size: 20px; font-family: var(--sans); }
+#welcome p { margin: 0; color: var(--muted); font-size: 14px; }
+#examples { grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 14px; padding-bottom: 20px; }
+.ex { text-align: left; border: 1px solid var(--line); background: transparent; border-radius: 11px; padding: 10px 13px; font-size: 13.5px;
+      line-height: 1.4; color: var(--muted); cursor: pointer; }
+.ex:hover { background: var(--surface); color: var(--text); }
+
+/* composer (input box) */
+#composer { padding-bottom: 6px; }
+#docChips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+#docChips:empty { display: none; }
+#saveNote { font-size: 12px; color: var(--muted); margin: -2px 4px 8px; }
+#saveNote[hidden] { display: none; }
+.chip { display: flex; align-items: center; gap: 6px; background: var(--green-soft); border: 1px solid var(--green); color: var(--green);
+        border-radius: 14px; padding: 3px 6px 3px 10px; font-size: 12px; max-width: 100%; }
+.chip.busy { background: #fff7e0; border-color: #b45309; color: #b45309; }
+.chip .x { cursor: pointer; border: none; background: none; color: #c0392b; font-size: 15px; padding: 0 4px; line-height: 1; }
+.file-card { display: inline-flex; align-items: center; gap: 8px; max-width: 270px; border: 1px solid var(--line); background: var(--surface);
+             border-radius: 11px; padding: 6px 10px 6px 6px; font-size: 12.5px; cursor: pointer; text-align: left; }
+.file-card:hover { border-color: var(--muted); }
+.file-card .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card .sub { color: var(--muted); font-size: 11px; display: block; }
+.ficon { flex: none; width: 28px; height: 28px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center;
+         font-size: 9px; font-weight: 800; letter-spacing: .02em; color: #fff; background: #7a7870; }
+.ficon.pdf { background: #c0392b; } .ficon.docx { background: #2b5797; } .ficon.txt { background: #7a7870; } .ficon.code { background: #2d6cdf; }
+.ficon.table { background: #1e7a46; } .ficon.src { background: var(--green); }
+.ficon.sm { width: 18px; height: 18px; border-radius: 5px; font-size: 7px; }
+#inputBox { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+#inputBox:focus-within { border-color: rgba(115, 114, 108, .55); }
+#inputBox.drag { border-color: var(--green); }
+#promptInput { display: block; width: 100%; border: none; outline: none; resize: none; background: transparent; color: var(--text);
+               font-family: inherit; font-size: 15.5px; line-height: 22px; padding: 14px 16px 6px; height: 42px; max-height: 220px; }
+#promptInput::placeholder { color: var(--muted); }
+#inputRow { display: flex; align-items: center; gap: 6px; padding: 6px 8px 8px 10px; }
+#inputRow .grow { flex: 1; }
+#inputRow .model { font-size: 12px; color: var(--muted); }
+#inputRow button { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#attachBtn { border: 1px solid var(--line); background: transparent; color: var(--muted); }
+#attachBtn:hover { background: var(--surface-2); color: var(--text); }
+#sendBtn { border: none; background: var(--green); color: #fff; }
+#sendBtn:hover { background: var(--green-hover); }
+#inputRow.empty #sendBtn { opacity: .4; cursor: default; }
+#stopBtn { border: none; background: var(--text); color: var(--bg); }
+#sendBtn:disabled, #stopBtn:disabled { display: none; }
+.status { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; text-align: center; }
+.notice { font-size: 12px; color: #b45309; margin-top: 2px; text-align: center; }
+.notice:empty { display: none; }
+.demo-note { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+/* skills panel: same files as before, colours adapted to this page */
+#spDivider { background: var(--line); }
+#sidePanel { background: var(--bg); color: var(--text); }
+.sp-head { background: var(--side); border-bottom-color: var(--line); }
+.sp-head label { color: var(--muted); }
+.sp-head select, .sp-head button { background: var(--surface); color: var(--text); border-color: var(--line); }
+.sp-sechead { background: var(--side); color: var(--text); }
+.sp-sechead:hover { background: var(--surface-2); }
+.sp-sec { border-bottom-color: var(--line); }
+.sp-guide-text { color: var(--text); }
+.sp-guide-text h4 { color: var(--green); }
+.sp-guide-text .sp-assume { color: var(--muted); }
+#resultEmpty { color: var(--muted); }
+.sp-secbody iframe { background: var(--bg); }
+#skillOffer { border-color: var(--green); }
+#skillOffer button { background: var(--surface); border-color: var(--green); color: var(--green); }
+#skillOffer button.sp-yes { background: var(--green); color: #fff; }
+#planChip.sp-detached, #aircraftChip.sp-detached { background: var(--surface-2); border-color: var(--line); color: var(--muted); }
+#planChip .sp-chip-btn, #aircraftChip .sp-chip-btn { background: var(--surface); border-color: var(--green); color: var(--green); }
+#skillOffer { background: var(--green-soft); }
+
+/* ---------------------------------------------------------------- file / source viewer (right panel) */
+#viewDivider { flex: none; width: 6px; cursor: col-resize; background: var(--line); touch-action: none; }
+#viewDivider:hover, #viewDivider.drag { background: var(--green); }
+#viewPanel { flex: none; width: var(--vw, 46vw); min-width: 320px; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+#viewPanel[hidden], #viewDivider[hidden] { display: none; }
+#layout.dragging iframe { pointer-events: none; }
+#vTabs { display: flex; gap: 2px; padding: 6px 6px 0; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--side); }
+#vTabs:empty { display: none; }
+.vtab { display: flex; align-items: center; gap: 6px; max-width: 200px; flex: none; padding: 6px 6px 6px 9px; border-radius: 9px 9px 0 0;
+        font-size: 12px; color: var(--muted); cursor: pointer; }
+.vtab.on { background: var(--bg); color: var(--text); }
+.vtab .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtab button { border: none; background: none; color: inherit; border-radius: 5px; width: 18px; height: 18px; cursor: pointer; padding: 0; }
+.vtab button:hover { background: var(--surface-2); }
+.v-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.v-head .meta { flex: 1; min-width: 0; line-height: 1.3; }
+#vTitle { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vSub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#vBody { flex: 1; min-height: 0; overflow: auto; position: relative; }
+#vBody iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.v-text { padding: 22px 26px; font-family: var(--serif); font-size: 16px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.v-doc { padding: 22px 28px; font-family: var(--serif); font-size: 16px; line-height: 1.7; }
+.v-doc img { max-width: 100%; }
+.v-doc table { border-collapse: collapse; } .v-doc td, .v-doc th { border: 1px solid var(--line); padding: 4px 8px; }
+.v-note { margin: 0 26px 22px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-family: var(--sans); font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.v-label { padding: 18px 26px 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.v-code { display: flex; min-width: max-content; font-family: var(--mono); font-size: 13px; line-height: 1.6; background: var(--code); min-height: 100%; }
+.v-code .ln { position: sticky; left: 0; padding: 12px 10px; text-align: right; color: var(--muted); opacity: .7; background: var(--code);
+              border-right: 1px solid var(--line); user-select: none; }
+.v-code pre { margin: 0; padding: 12px 16px; }
+.v-table { padding: 0; }
+.v-table table { border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.v-table th, .v-table td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: left; white-space: nowrap; }
+.v-table th { position: sticky; top: 0; background: var(--surface-2); font-weight: 600; }
+.v-empty { height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--muted); font-size: 14px; }
+
+/* highlight.js colours */
+.hljs-comment, .hljs-quote { color: #8a8780; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-literal { color: #a2491f; }
+.hljs-string, .hljs-attr, .hljs-symbol, .hljs-bullet, .hljs-addition { color: #2f7a3a; }
+.hljs-number, .hljs-variable, .hljs-template-variable { color: #8a5a00; }
+.hljs-title, .hljs-section, .hljs-name { color: #2f5fb0; }
+.hljs-meta, .hljs-params { color: var(--muted); }
+html.dark .hljs-keyword, html.dark .hljs-selector-tag, html.dark .hljs-built_in, html.dark .hljs-type, html.dark .hljs-literal { color: #e6936a; }
+html.dark .hljs-string, html.dark .hljs-attr, html.dark .hljs-symbol, html.dark .hljs-bullet { color: #a6c97a; }
+html.dark .hljs-number, html.dark .hljs-variable { color: #e0c07a; }
+html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8fb3ef; }
+
+/* chat title at the top: click for Rename / Download / Delete */
+#titleWrap { position: relative; flex: 1; min-width: 0; display: flex; }
+#chatTitle { min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 4px; border: none; background: none;
+             border-radius: 8px; padding: 5px 8px; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; }
+#chatTitle:hover:not(:disabled) { background: var(--surface-2); }
+#chatTitle:disabled { cursor: default; }
+#chatTitle .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chatTitle .chev { color: var(--muted); display: inline-flex; }
+#chatTitle:disabled .chev { display: none; }
+#titleEdit { width: min(420px, 100%); border: 1px solid var(--green); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 14px;
+             background: var(--surface); color: var(--text); outline: none; }
+
+/* small pop-up menus (chat title, theme) */
+.pop { position: absolute; z-index: 75; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+       box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 5px; }
+.pop[hidden] { display: none; }
+.pop button { display: flex; width: 100%; align-items: center; gap: 9px; border: none; background: none; padding: 8px 10px; border-radius: 8px;
+              font-size: 13.5px; cursor: pointer; text-align: left; }
+.pop button:hover { background: var(--surface-2); }
+.pop button.danger { color: #c0392b; }
+.pop .tick { margin-left: auto; color: var(--green); visibility: hidden; display: inline-flex; }
+.pop button[aria-checked="true"] .tick { visibility: visible; }
+.pop .pop-label { padding: 6px 10px 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+#titleMenu { top: 38px; left: 0; }
+#themeMenu { position: fixed; left: 10px; bottom: 56px; z-index: 200; }
+#menuEmail { padding: 8px 10px 9px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted);
+             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* collapsed sidebar (computers): theme button stacked above the account button */
+@media (min-width: 801px) { #app.side-collapsed .sb-bottom { flex-direction: column-reverse; gap: 6px; margin-top: auto; } }
+
+/* "jump to latest" button, shown when you have scrolled up */
+#composer { position: relative; }
+#jumpBtn { position: absolute; top: -48px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%;
+           border: 1px solid var(--line); background: var(--surface); color: var(--text); box-shadow: 0 2px 10px rgba(0,0,0,.12);
+           display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 5; }
+#jumpBtn:hover { background: var(--surface-2); }
+#jumpBtn[hidden] { display: none; }
+
+/* more file types: icons, view-only attachments, spreadsheet / image / PDF viewers */
+.ficon.excel { background: #1e7a46; } .ficon.csv { background: #2e8b57; } .ficon.image { background: #8e44ad; } .ficon.md { background: #5a6270; }
+.file-card.view-only { border-style: dashed; }
+#vToggle { display: flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; flex: none; }
+#vToggle[hidden] { display: none; }
+#vToggle button { border: none; background: none; border-radius: 7px; padding: 4px 10px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+#vToggle button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.v-sheet { display: flex; flex-direction: column; position: absolute; inset: 0; }
+.v-sheet .grid { flex: 1; min-height: 0; overflow: auto; }
+.v-sheet table { border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.v-sheet th, .v-sheet td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 5px 10px; white-space: nowrap;
+                           max-width: 320px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.v-sheet thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--muted); font-weight: 500; text-align: center; }
+.v-sheet td.rn, .v-sheet th.rn { position: sticky; left: 0; z-index: 1; background: var(--surface-2); color: var(--muted); text-align: center; min-width: 42px; }
+.v-sheet thead th.rn { z-index: 3; }
+.v-sheet tbody tr:first-child td { font-weight: 600; }
+.v-sheet td.num { text-align: right; }
+.v-sheet .tabs { flex: none; display: flex; gap: 2px; overflow-x: auto; border-top: 1px solid var(--line); background: var(--side); padding: 4px 6px; }
+.v-sheet .tabs button { border: none; background: none; border-radius: 7px; padding: 5px 12px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.v-sheet .tabs button[aria-pressed="true"] { background: var(--surface); color: var(--green); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.v-sheet .more-rows { padding: 8px 12px; font-size: 12px; color: var(--muted); }
+.v-image { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto;
+           background: repeating-conic-gradient(var(--surface-2) 0 25%, transparent 0 50%) 0 0 / 20px 20px; }
+.v-image img { max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.15); background: #fff; }
+.v-pdf { position: absolute; inset: 0; overflow: auto; background: var(--surface-2); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.v-pdf .pg { position: relative; width: 100%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+.v-pdf canvas { display: block; width: 100%; height: auto; }
+.v-pdf .pgno { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: #888; }
+.v-preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+
+/* "This chat" panel on the right (like Claude's): outputs, uploads, sources and skills of the open chat */
+#chatInfoBtn { padding: 5px 8px; display: inline-flex; align-items: center; }
+#chatInfoBtn[hidden] { display: none; }
+#chatInfoBtn[aria-pressed="true"] { background: var(--surface-2); }
+#chatPanel { flex: none; width: 360px; max-width: 100%; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+             background: var(--bg); border-left: 1px solid var(--line); }
+#chatPanel[hidden] { display: none; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 18px; min-height: 56px; }
+.cp-head .cp-title { font-size: 15px; font-weight: 600; }
+#cpBody { flex: 1; overflow-y: auto; padding: 0 18px 24px; }
+.cp-sec { padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+.cp-sec:last-child { border-bottom: none; }
+.cp-sec h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; cursor: pointer; text-align: left;
+           padding: 0; font: inherit; color: inherit; min-width: 0; }
+.cp-card:hover { border-color: var(--muted); }
+.cp-card .prev { height: 76px; padding: 8px 10px; background: var(--code); font-family: var(--mono); font-size: 10px; line-height: 1.45;
+                 color: var(--muted); overflow: hidden; white-space: pre; border-bottom: 1px solid var(--line); }
+.cp-card .cap { padding: 7px 10px 8px; }
+.cp-card .t, .cp-row .t { display: block; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-card .s, .cp-row .s { display: block; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-row { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; padding: 7px 6px; border-radius: 9px;
+          cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.cp-row:hover { background: var(--surface-2); }
+.cp-row .m { min-width: 0; flex: 1; }
+.cp-empty { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.ficon.skill { background: #b7791f; }
+#vBack { display: none; }
+#vBack.on { display: inline-flex; }
+
+/* "Files" page: everything the signed-in user attached, and what fauji.ai made, across all chats */
+#chatCol[hidden], #filesView[hidden] { display: none !important; }
+#filesView { flex: 1 1 auto; min-width: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
+.fv-inner { max-width: 920px; margin: 0 auto; padding: 16px 24px 40px; }
+.fv-top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; min-height: 40px; }
+.fv-top h1 { margin: 0; flex: 1; font-family: var(--serif); font-weight: 400; font-size: 28px; }
+#fvMenuBtn { display: none; }
+.fv-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.fv-tabs { display: flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.fv-tabs button { border: none; background: none; border-radius: 8px; padding: 6px 14px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+.fv-tabs button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+.fv-search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+             padding: 6px 10px; min-width: 260px; color: var(--muted); }
+.fv-search input { border: none; outline: none; background: none; font: inherit; font-size: 14px; color: var(--text); flex: 1; min-width: 0; }
+.fv-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.fv-filters button { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 12px; font-size: 12.5px;
+                     color: var(--muted); cursor: pointer; }
+.fv-filters button[aria-pressed="true"] { border-color: var(--green); color: var(--green); background: var(--green-soft); }
+.fv-row { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.fv-row:hover { background: var(--surface); }
+.fv-row .m { flex: 1; min-width: 0; }
+.fv-row .t { display: block; max-width: 100%; border: none; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 500;
+             color: inherit; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fv-row .t:hover { text-decoration: underline; }
+.fv-row .s { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fv-row .s a { color: var(--green); cursor: pointer; }
+.fv-row .s a:hover { text-decoration: underline; }
+.fv-row .acts { display: flex; gap: 2px; flex: none; }
+.fv-row .acts button { border: none; background: none; color: var(--muted); border-radius: 7px; padding: 6px 8px; font-size: 12.5px; cursor: pointer;
+                       display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.fv-row .acts button:hover { background: var(--surface-2); color: var(--text); }
+.fv-row .acts button.danger { color: #c0392b; }
+.fv-empty { padding: 34px 8px; color: var(--muted); font-size: 14px; text-align: center; line-height: 1.5; }
+.fv-foot { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 12.5px;
+           color: var(--muted); line-height: 1.5; }
+.fv-foot span { flex: 1; min-width: 240px; }
+.fv-foot button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; color: #c0392b; }
+#sidebar .sb-item.on { background: var(--surface-2); }
+
+/* sign-in screen */
+#signin { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; }
+#signin[hidden] { display: none; }
+.signin-card { width: 100%; max-width: 380px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.signin-card .logo { width: 52px; height: 52px; border-radius: 14px; font-size: 28px; }
+.signin-card h1 { margin: 6px 0 0; font-family: var(--serif); font-weight: 400; font-size: 32px; }
+.signin-card h1 span { color: var(--green); }
+.signin-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+#gsiButton { min-height: 44px; margin: 14px 0 4px; display: flex; justify-content: center; }
+.signin-msg { color: #c0392b !important; font-size: 13px !important; min-height: 18px; }
+.signin-note { font-size: 12px !important; }
+
+/* ---------------------------------------------------------------- phones and small tablets */
+@media (max-width: 800px) {
+  #sidebar { position: fixed; inset: 0 auto 0 0; z-index: 90; width: 280px; transform: translateX(-100%); transition: transform .2s ease; }
+  #app.side-open #sidebar { transform: none; }
+  #app.side-collapsed #sidebar { width: 280px; }
+  #app.side-collapsed .sb-hide { display: revert !important; }
+  #app.side-open #sideBackdrop { display: block; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.35); }
+  #collapseBtn { display: none; }
+  #menuBtn { display: inline-flex; }
+  #topRow { padding: 8px 10px; }
+  .hbtn, #skillsBtn { min-height: 36px; }
+  #examples { grid-template-columns: 1fr; }
+  .col { padding: 0 12px; }
+  #composer { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #promptInput { font-size: 16px; }   /* 16 px stops iPhones zooming in */
+  #chatWindow { padding: 12px 14px 24px; }
+  .msg.user { max-width: 90%; }
+  #layout.open #chatCol, #layout.viewing #chatCol, #layout.paneling #chatCol, #layout.viewing #filesView { display: none; }
+  #chatPanel { width: 100%; flex: 1 1 auto; border-left: none; }
+  #fvMenuBtn { display: inline-flex; }
+  .fv-inner { padding: 10px 14px 30px; }
+  .fv-search { min-width: 0; flex: 1 1 100%; }
+  .fv-row { flex-wrap: wrap; }
+  .fv-row .acts { width: 100%; justify-content: flex-end; }
+  #layout.open #sidePanel, #layout.open.chat-hidden #sidePanel { width: 100%; min-width: 0; flex: 1 1 auto; }
+  #layout #spDivider, #viewDivider { display: none !important; }
+  #viewPanel { width: 100%; min-width: 0; flex: 1 1 auto; }
+  #spChatToggle { display: none; }
+}
+</style>
+<script>
+  // Apply the saved theme before the page draws (no flash). 'system' follows the computer's light/dark setting.
+  (function () {
+    let mode = 'system';
+    try { mode = localStorage.getItem('fauji.theme') || 'system'; } catch (e) {}
+    const dark = mode === 'dark' || (mode === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) document.documentElement.classList.add('dark');
+  })();
+</script>
+</head>
+<body>
+
+<div id="signin">
+  <div class="signin-card">
+    <div class="logo" aria-hidden="true">F</div>
+    <h1>fauji<span>.ai</span></h1>
+    <p>Sign in with your Google account to use the assistant.</p>
+    <div id="gsiButton"></div>
+    <p class="signin-msg" id="signinMsg"></p>
+    <p class="signin-note" id="signinLocal" hidden>On this computer: if Google shows an error instead of the button, the AI team still has to allow this address (<span id="signinOrigin">http://localhost:8081</span>) for Google sign-in.</p>
+    <p class="signin-note">Your chats are saved on the fauji.ai server for your Google account (chats with an attached file are not saved). Feedback you give (thumbs up or down) is saved with your Google email address.</p>
+  </div>
+</div>
+
+<div id="app">
+<div id="sideBackdrop"></div>
+
+<!-- ================================================================ left sidebar -->
+<nav id="sidebar" aria-label="Chats">
+  <div class="sb-top">
+    <div class="sb-brand sb-hide"><div class="logo" aria-hidden="true">F</div><div>fauji<span>.ai</span></div></div>
+    <button class="icon-btn" id="collapseBtn" title="Collapse sidebar" aria-label="Collapse sidebar"></button>
+  </div>
+  <div class="sb-nav">
+    <button class="sb-item primary" id="newChatBtn" title="New chat"><span class="ic" data-icon="plus"></span><span class="sb-hide">New chat</span></button>
+    <button class="sb-item" id="searchBtn" title="Search chats"><span class="ic" data-icon="search"></span><span class="sb-hide">Search</span></button>
+    <button class="sb-item" id="filesBtn" title="Files: everything you attached, and what fauji.ai made"><span class="ic" data-icon="folder"></span><span class="sb-hide">Files</span></button>
+  </div>
+  <div id="searchBox" class="sb-hide" hidden>
+    <span data-icon="search" style="color:var(--muted);display:inline-flex"></span>
+    <input id="searchInput" placeholder="Search chat titles…" autocomplete="off">
+  </div>
+  <div class="sb-label sb-hide" id="listLabel">Recents</div>
+  <div id="chatList" class="sb-hide"></div>
+  <div class="sb-bottom">
+    <button id="userBtn" aria-haspopup="true" aria-label="Account" title="Account"></button>
+    <div class="sb-user sb-hide"><div id="userEmail"></div><small>Signed in with Google</small></div>
+    <button class="icon-btn" id="themeBtn" title="Theme" aria-label="Theme" aria-haspopup="true"></button>
+    <div id="themeMenu" class="pop" hidden role="menu">
+      <div class="pop-label">Theme</div>
+      <button type="button" role="menuitemradio" data-theme-mode="light"><span data-icon="sun"></span>Light<span class="tick" data-icon="check"></span></button>
+      <button type="button" role="menuitemradio" data-theme-mode="dark"><span data-icon="moon"></span>Dark<span class="tick" data-icon="check"></span></button>
+      <button type="button" role="menuitemradio" data-theme-mode="system"><span data-icon="monitor"></span>Match system<span class="tick" data-icon="check"></span></button>
+    </div>
+    <div id="userMenu" hidden>
+      <div id="menuEmail"></div>
+      <button type="button" id="clearChatsBtn">Delete all my chats</button>
+      <button type="button" id="signOutBtn">Sign out</button>
+    </div>
+  </div>
+</nav>
+
+<div id="layout">
+<div id="chatCol" class="empty">
+
+<div id="topRow">
+  <button class="icon-btn" id="menuBtn" title="Chats" aria-label="Open chats"></button>
+  <div id="titleWrap">
+    <button id="chatTitle" type="button" aria-haspopup="true" title="Chat options" disabled><span class="t"></span><span class="chev" data-icon="chev"></span></button>
+    <div id="titleMenu" class="pop" hidden role="menu">
+      <button type="button" id="tmRename"><span data-icon="edit"></span>Rename</button>
+      <button type="button" id="tmExport"><span data-icon="dl"></span>Download chat</button>
+      <button type="button" id="tmDelete" class="danger"><span data-icon="trash"></span>Delete</button>
+    </div>
+  </div>
+  <div id="headBtns">
+    <button id="chatInfoBtn" class="hbtn" type="button" title="This chat: files and outputs" aria-label="This chat: files and outputs" aria-pressed="false" hidden><span data-icon="panelRight"></span></button>
+    <button id="infoBtn" class="hbtn" title="How this works" aria-label="How this works">?</button>
+    <button id="skillsBtn" title="Open the skills panel (patrol planner, aircraft specifications)">Skills</button>
+  </div>
+</div>
+<div id="about" hidden>
+  <p>Answers are based on searched doctrine excerpts (shown under each answer as Sources: click one to read it in the side panel). Responses stream in live. Use the thumbs under an answer to flag good or bad answers, that feedback is saved for review. Use + to attach a file (20 MB each): PDF, Word and TXT files (up to 3) are read by the AI, and so are Excel, CSV and code files, which are turned into plain text first. Images can be attached to look at in the side panel; the AI cannot read them. Click an attached file to open it in the side panel. Files are kept only for this page session. Your chats are saved on the fauji.ai server for your Google account; chats with an attached file are not saved. Use Skills for the patrol planner and the aircraft specifications.</p>
+</div>
+
+<div id="chatWindow"></div>
+<div id="welcome">
+  <h1><span class="logo" aria-hidden="true">F</span><span id="greeting">Welcome</span></h1>
+  <p>Ask about Indian Armed Forces, NATO and USAF doctrine.</p>
+</div>
+
+<div id="composer" class="col">
+  <button id="jumpBtn" type="button" title="Jump to latest" aria-label="Jump to latest message" hidden><span data-icon="arrowDown"></span></button>
+  <div id="attachArea"><div id="docChips"></div><div id="saveNote" hidden></div></div>
+  <div id="inputBox">
+    <textarea id="promptInput" rows="1" placeholder="How can I help you today?"></textarea>
+    <div id="inputRow" class="empty">
+      <button id="attachBtn" title="Attach files: PDF, Word, TXT, Excel, CSV, code or images. Public demo: do not attach sensitive or classified documents." aria-label="Attach files" onclick="document.getElementById('fileInput').click()"></button>
+      <input type="file" id="fileInput" multiple style="display:none">
+      <span class="grow"></span>
+      <span class="model">fauji.ai</span>
+      <button id="sendBtn" onclick="sendMessage()" title="Send" aria-label="Send"></button>
+      <button id="stopBtn" onclick="stopStreaming()" title="Stop" aria-label="Stop" disabled></button>
+    </div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="notice" id="notice"></div>
+  <div class="demo-note">fauji.ai can make mistakes: check answers against the sources. Public demo: do not attach sensitive or classified documents.</div>
+</div>
+
+<div id="examples" class="col">
+  <button class="ex" data-q="Explain the purpose of India's Joint Doctrine for Multi-Domain Operations.">Explain the purpose of India's Joint Doctrine for Multi-Domain Operations.</button>
+  <button class="ex" data-q="What does the Integrated Defence Staff do in the Indian tri-service structure, and why was it created?">What does the Integrated Defence Staff do, and why was it created?</button>
+  <button class="ex" data-q="What is meant by force protection in a joint operations context?">What is meant by force protection in a joint operations context?</button>
+  <button class="ex" data-q="Draft a situation report format for reporting an unidentified radar contact near the border.">Draft a situation report format for an unidentified radar contact.</button>
+</div>
+
+</div><!-- /chatCol -->
+
+<!-- "Files": everything the signed-in user attached, and what fauji.ai made, across all chats -->
+<section id="filesView" hidden aria-label="Files">
+  <div class="fv-inner">
+    <div class="fv-top">
+      <button class="icon-btn" id="fvMenuBtn" title="Chats" aria-label="Open chats"><span data-icon="menu"></span></button>
+      <h1>Files</h1>
+      <button class="icon-btn" id="fvClose" title="Back to the chat" aria-label="Back to the chat"><span data-icon="close"></span></button>
+    </div>
+    <div class="fv-tools">
+      <div class="fv-tabs"><button type="button" data-tab="uploads" aria-pressed="true">Your uploads</button><button type="button" data-tab="outputs" aria-pressed="false">Made by fauji.ai</button></div>
+      <label class="fv-search"><span data-icon="search"></span><input id="fvSearch" placeholder="Search files" autocomplete="off"></label>
+    </div>
+    <div class="fv-filters" id="fvFilters"></div>
+    <div id="fvList"></div>
+    <div class="fv-foot" id="fvFoot"></div>
+  </div>
+</section>
+
+<!-- Skills panel (unchanged ids: skills/skills_panel.js drives it) -->
+<div id="spDivider" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
+<aside id="sidePanel" hidden>
+  <div class="sp-head">
+    <label for="skillSelect">Skill</label>
+    <select id="skillSelect">
+      <option value="patrol_planning">Patrol planner</option>
+      <option value="aircraft_specs">Aircraft specifications</option>
+    </select>
+    <span class="sp-grow"></span>
+    <button id="spChatToggle" title="Hide or show the chat">Hide chat</button>
+    <button id="spClose" title="Close the panel">&#10005;</button>
+  </div>
+  <section class="sp-sec collapsed" id="secGuide">
+    <button class="sp-sechead" aria-expanded="false">&#9656; Guide</button>
+    <div class="sp-secbody sp-guide" id="guideBody"></div>
+  </section>
+  <section class="sp-sec" id="secInputs">
+    <button class="sp-sechead" aria-expanded="true">&#9662; Inputs</button>
+    <div class="sp-secbody"><iframe id="formFrame" src="skills/patrol_form.html" title="Patrol planner inputs"></iframe></div>
+  </section>
+  <section class="sp-sec" id="secResult">
+    <button class="sp-sechead" aria-expanded="true">&#9662; Result</button>
+    <div class="sp-secbody">
+      <div id="resultEmpty">No result yet. Fill in the inputs and press Generate timetable.</div>
+      <iframe id="resultFrame" title="Patrol timetable" hidden></iframe>
+    </div>
+  </section>
+</aside>
+
+<!-- File / source viewer: sources, attached files, code blocks and tables from answers -->
+<div id="viewDivider" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
+<aside id="viewPanel" hidden aria-label="Viewer">
+  <div id="vTabs"></div>
+  <div class="v-head">
+    <button class="icon-btn" id="vBack" title="Back to This chat" aria-label="Back to This chat"><span data-icon="arrowLeft"></span></button>
+    <span id="vIcon"></span>
+    <div class="meta"><div id="vTitle"></div><div id="vSub"></div></div>
+    <div id="vToggle" hidden><button type="button" data-view="preview" aria-pressed="true">Preview</button><button type="button" data-view="code" aria-pressed="false">Code</button></div>
+    <button class="icon-btn" id="vCopy" title="Copy" aria-label="Copy"></button>
+    <button class="icon-btn" id="vDownload" title="Download" aria-label="Download"></button>
+    <button class="icon-btn" id="vClose" title="Close" aria-label="Close viewer"></button>
+  </div>
+  <div id="vBody"></div>
+</aside>
+
+<!-- "This chat": what the open chat made and used -->
+<aside id="chatPanel" hidden aria-label="This chat">
+  <div class="cp-head"><div class="cp-title">This chat</div><button class="icon-btn" id="cpClose" title="Close" aria-label="Close"><span data-icon="close"></span></button></div>
+  <div id="cpBody"></div>
+</aside>
+
+</div><!-- /layout -->
+</div><!-- /app -->
+
+<script>
+// CHAT_URL / FEEDBACK_URL: the address of the chatbot server (the tunnel watchdog keeps these two lines current).
+const CHAT_URL = "https://discharge-justin-missions-discussions.trycloudflare.com/chat";
+const FEEDBACK_URL = "https://discharge-justin-missions-discussions.trycloudflare.com/feedback";
+// Kept only because skills/skills_panel.js still puts it in its request headers; the fetch wrapper below drops that header.
+const API_KEY = "";
+const UPLOAD_URL = CHAT_URL.replace(/\/chat$/, '/upload');
+const MAX_FILE_MB = 20, MAX_DOCS = 3;
+// Excel, CSV and code files: true = turn them into plain text and upload them like a .txt file, so the AI can read
+// them (the server only accepts PDF, DOCX and TXT). false = only show them in the side panel.
+const SEND_EXTRA_FILES_TO_AI = true;
+const MAX_VIEW_ONLY = 5;            // images (and extra files when the line above is false) are not uploaded
+
+// Demo mode: open the page with ?mock=1 to try the interface without the server or a Google sign-in.
+// Answers are fake. Nothing is sent anywhere.
+const MOCK = new URLSearchParams(location.search).has('mock');
+// On this computer (START-FAUJI.bat): the page is served from localhost by serve.js. You sign in with Google as on
+// the team's site; the requests go through serve.js, which looks up the server's current address and passes them on.
+const LOCAL = !MOCK && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+// Markdown from the model (or from a file) is turned into HTML and cleaned (DOMPurify) before it is shown, so a
+// <script> or onerror=... that ends up in an answer cannot run in the page.
+function mdToSafeHtml(text) { return DOMPurify.sanitize(marked.parse(text || ''), { USE_PROFILES: { html: true } }); }
+
+// ---------------------------------------------------------------- icons
+const _svg = (p, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  copy:  _svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  regen: _svg('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+  up:    _svg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
+  down:  _svg('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
+  plus:  _svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+  search: _svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  panel: _svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', 18),
+  menu:  _svg('<path d="M4 6h16M4 12h16M4 18h16"/>', 18),
+  more:  _svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+  edit:  _svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 14),
+  trash: _svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 14),
+  sun:   _svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon:  _svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+  send:  _svg('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', 18),
+  stop:  '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>',
+  clip:  _svg('<path d="M12 5v14"/><path d="M5 12h14"/>', 17),
+  close: _svg('<path d="M18 6 6 18M6 6l12 12"/>', 17),
+  dl:    _svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+  open:  _svg('<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>', 13),
+  copySm: _svg('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', 13),
+  monitor: _svg('<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  check: _svg('<path d="M20 6 9 17l-5-5"/>', 14),
+  chev:  _svg('<path d="m6 9 6 6 6-6"/>', 14),
+  arrowDown: _svg('<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', 18),
+  folder: _svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'),
+  panelRight: _svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>', 17),
+  arrowLeft: _svg('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', 17),
+  chat: _svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>', 13),
+  dlSm: _svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>', 13),
+  trashSm: _svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 13),
+};
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICON[el.dataset.icon]);
+document.getElementById('collapseBtn').innerHTML = ICON.panel;
+document.getElementById('menuBtn').innerHTML = ICON.menu;
+document.getElementById('attachBtn').innerHTML = ICON.clip;
+document.getElementById('sendBtn').innerHTML = ICON.send;
+document.getElementById('stopBtn').innerHTML = ICON.stop;
+document.getElementById('vCopy').innerHTML = ICON.copy;
+document.getElementById('vDownload').innerHTML = ICON.dl;
+document.getElementById('vClose').innerHTML = ICON.close;
+
+// ---------------------------------------------------------------- Google sign-in (same as chatbot.html)
+// The page signs in with Google and gets an "ID token" (valid about an hour). The fetch wrapper below adds it to every
+// request to the chatbot server; the SERVER checks it, the page only reads the email out of it.
+const GOOGLE_CLIENT_ID = "513602299276-sr33di2735or48gkv9n5lsl91tf2ib4o.apps.googleusercontent.com";
+const TOKEN_KEY = 'fauji.idToken';
+const BACKEND_ORIGIN = new URL(CHAT_URL, location.href).origin;
+let idToken = null, googleReady = false;
+const tokenWaiters = [];
+try { idToken = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+
+function tokenInfo(t) {
+  if (MOCK) return { email: 'demo.user@example.com', name: 'Demo User', exp: 4e9 };
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) { return null; }
+}
+function tokenValid(t) { if (MOCK) return true; const p = t && tokenInfo(t); return !!(p && p.exp * 1000 > Date.now() + 60000); }
+function saveToken(t) {
+  idToken = t;
+  try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+}
+function getIdToken() {
+  if (tokenValid(idToken)) return Promise.resolve(idToken);
+  return new Promise(resolve => { tokenWaiters.push(resolve); showSignIn(); });
+}
+function showSignIn(msg) {
+  document.getElementById('signin').hidden = false;
+  document.getElementById('signinMsg').textContent = msg || '';
+  if (googleReady) { try { google.accounts.id.prompt(); } catch (e) {} }
+}
+let userEmail = '', userName = '';
+function updateUserUi() {
+  const p = tokenValid(idToken) ? tokenInfo(idToken) : null;
+  const email = (p && p.email) || '';
+  const changed = email !== userEmail;
+  userEmail = email;
+  userName = (p && (p.given_name || p.name)) || '';
+  document.getElementById('signin').hidden = !!email;
+  document.getElementById('userBtn').textContent = email ? email[0].toUpperCase() : '?';
+  document.getElementById('userBtn').title = email;
+  document.getElementById('userEmail').textContent = email;
+  document.getElementById('menuEmail').textContent = email;
+  setGreeting();
+  if (changed) startForUser();
+}
+// Signed in (or another Google account): a new chat, and that account's chats from the server
+function startForUser() {
+  chats = []; visitChats.clear(); fileChats.clear(); chatCache.clear(); historyState = 'idle';
+  openToken++; openingId = null;
+  chatId = newChatId(); messages = [];
+  renderAll(); renderChatList();
+  if (!filesView.hidden) renderFiles();
+  if (userEmail) loadHistory();
+}
+function onGoogleCredential(resp) {
+  if (!resp || !resp.credential) return;
+  saveToken(resp.credential);
+  updateUserUi();
+  tokenWaiters.splice(0).forEach(resolve => resolve(idToken));
+}
+function initGoogle() {
+  if (MOCK || googleReady || !window.google || !google.accounts) return;
+  googleReady = true;
+  document.getElementById('signinMsg').textContent = '';
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, auto_select: true });
+  google.accounts.id.renderButton(document.getElementById('gsiButton'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill' });
+  if (!tokenValid(idToken)) google.accounts.id.prompt();
+}
+function signOut() {   // forget the token and this tab's state (your chats stay on the server for next time)
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  chats = []; visitChats.clear(); messages = []; renderChatList(); renderAll();
+  location.reload();
+}
+window.gsiReady = initGoogle;
+if (window.__gsiLoaded) initGoogle();
+setTimeout(() => { if (!MOCK && !googleReady && !tokenValid(idToken)) showSignIn('Google sign-in could not be loaded. Check your internet connection and reload the page.'); }, 8000);
+document.getElementById('userBtn').onclick = e => {
+  e.stopPropagation();
+  const m = document.getElementById('userMenu'); const wasHidden = m.hidden;
+  document.querySelectorAll('.pop').forEach(p => p.hidden = true);
+  m.hidden = !wasHidden;
+  if (!m.hidden) { disarmClear(); placeMenu(m, e.currentTarget); }
+};
+// Menus of the sidebar's bottom buttons: above the button in the full sidebar; to the right of it when the sidebar
+// is collapsed to icons (like Claude). Kept inside the window.
+function placeMenu(menu, btn) {
+  const r = btn.getBoundingClientRect();
+  const rail = app.classList.contains('side-collapsed') && window.innerWidth > 800;
+  const h = menu.offsetHeight, w = menu.offsetWidth;
+  let left, top;
+  if (rail) { left = document.getElementById('sidebar').getBoundingClientRect().right + 8; top = r.bottom - h; }
+  else { left = document.getElementById('sidebar').getBoundingClientRect().left + 10; top = r.top - h - 8; }
+  menu.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + 'px';
+  menu.style.bottom = 'auto';
+}
+window.addEventListener('resize', () => { document.getElementById('userMenu').hidden = true; document.getElementById('themeMenu').hidden = true; });
+document.addEventListener('click', () => { document.getElementById('userMenu').hidden = true; closeRowMenus(); });
+document.getElementById('userMenu').onclick = e => e.stopPropagation();
+document.getElementById('signOutBtn').onclick = signOut;
+
+// Every request to the chatbot server goes through here: the Google token is added. A 401: sign in again, once.
+// On this computer (LOCAL) the same request goes to serve.js ("/proxy/..."), which passes it on to the server.
+const _fetch = window.fetch.bind(window);
+window.fetch = async function (input, init) {
+  const url = typeof input === 'string' ? input : ((input && input.url) || '');
+  let origin = ''; try { origin = new URL(url, location.href).origin; } catch (e) {}
+  if (origin !== BACKEND_ORIGIN) return _fetch(input, init);
+  if (MOCK) return mockServer(url, init);
+  const send = async () => {
+    const token = await getIdToken();
+    const headers = new Headers((init && init.headers) || {});
+    headers.delete('x-api-key');
+    headers.set('Authorization', 'Bearer ' + token);
+    if (LOCAL) {
+      const u = new URL(url, location.href);
+      headers.set('X-Fauji-Local', '1');
+      return _fetch(location.origin + '/proxy' + u.pathname + u.search, Object.assign({}, init, { headers }));
+    }
+    return _fetch(input, Object.assign({}, init, { headers }));
+  };
+  let resp = await send();
+  if (resp.status === 401) { saveToken(null); resp = await send(); }
+  return resp;
+};
+
+function makeSessionId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+const SESSION_ID = makeSessionId();   // new on every page load: attached files belong to this page session
+let docs = [];                        // attached files: [{name, doc_id, pages, mode, busy, file}]
+
+let messages = [];          // [{role, content, ...}], the full conversation so far (all of it is sent with each question)
+let currentController = null;
+
+const app = document.getElementById('app');
+const chatCol = document.getElementById('chatCol');
+const chatWindow = document.getElementById('chatWindow');
+const status = document.getElementById('status');
+const sendBtn = document.getElementById('sendBtn');
+const stopBtn = document.getElementById('stopBtn');
+const promptInput = document.getElementById('promptInput');
+
+promptInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
+});
+function syncInput() {
+  promptInput.style.height = 'auto';
+  promptInput.style.height = Math.min(Math.max(promptInput.scrollHeight, 42), 220) + 'px';
+  document.getElementById('inputRow').classList.toggle('empty', !promptInput.value.trim());
+}
+promptInput.addEventListener('input', syncInput);
+
+function setGreeting() {
+  const h = new Date().getHours();
+  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = userName ? `${part}, ${userName}` : part;
+}
+
+// Copy that also works on plain http (offline networks often have no https)
+async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+async function copyAnswer(index, btn) {
+  if (await copyText(messages[index].content || '')) {
+    btn.classList.add('copied'); btn.title = 'Copied';
+    setTimeout(() => { btn.classList.remove('copied'); btn.title = 'Copy answer'; }, 1500);
+  } else status.textContent = 'Could not copy the answer.';
+}
+
+// ---------------------------------------------------------------- theme: Light, Dark or Match system
+// The choice is kept in localStorage "fauji.theme". "system" follows the computer's own light/dark setting, live.
+const darkQuery = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+let themeMode = 'system';
+try { themeMode = localStorage.getItem('fauji.theme') || 'system'; } catch (e) {}
+if (!['light', 'dark', 'system'].includes(themeMode)) themeMode = 'system';
+
+function isDark() { return themeMode === 'dark' || (themeMode === 'system' && !!(darkQuery && darkQuery.matches)); }
+function applyTheme() {
+  const dark = isDark();
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#262624' : '#1a5c3f');
+  const b = document.getElementById('themeBtn');
+  b.innerHTML = themeMode === 'system' ? ICON.monitor : (dark ? ICON.moon : ICON.sun);
+  b.title = 'Theme: ' + ({ light: 'Light', dark: 'Dark', system: 'Match system' })[themeMode];
+  document.querySelectorAll('#themeMenu [data-theme-mode]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.themeMode === themeMode)));
+  styleSkillFrames();                 // the Skills pages follow the same theme (see "Skills panel look" below)
+}
+function setThemeMode(mode) {
+  themeMode = mode;
+  try { localStorage.setItem('fauji.theme', mode); } catch (e) {}
+  applyTheme();
+}
+if (darkQuery) {
+  const onSystemChange = () => { if (themeMode === 'system') applyTheme(); };
+  if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemChange); else if (darkQuery.addListener) darkQuery.addListener(onSystemChange);
+}
+document.getElementById('themeBtn').onclick = (e) => {
+  e.stopPropagation();
+  const m = document.getElementById('themeMenu'); const wasHidden = m.hidden;
+  closePops(); m.hidden = !wasHidden;
+  if (!m.hidden) placeMenu(m, e.currentTarget);
+};
+document.querySelectorAll('#themeMenu [data-theme-mode]').forEach(x => x.onclick = () => { setThemeMode(x.dataset.themeMode); closePops(); });
+
+// small pop-up menus close on any click elsewhere
+function closePops() {
+  document.querySelectorAll('.pop').forEach(p => p.hidden = true);
+  document.getElementById('userMenu').hidden = true;
+  const t = document.getElementById('chatTitle'); t.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) document.querySelectorAll('.pop').forEach(p => p.hidden = true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePops(); closeRowMenus(); } });
+
+// ---------------------------------------------------------------- chat history (kept by the fauji.ai server)
+// The server saves every answer of a signed-in user under the chat's id ("chat_id"), which this page makes and sends
+// with each question. The sidebar asks the server for the list (GET /history), and opens (GET /history/<id>),
+// renames (PATCH) or deletes (DELETE) a chat. Nothing is saved in the browser.
+// The server does not keep chats with an attached file: those stay in the sidebar for this visit only ("Not saved").
+// A failure of the history never stops chatting: the sidebar says "History unavailable" and the chat goes on.
+const HISTORY_URL = CHAT_URL.replace(/\/chat$/, '/history');
+function newChatId() {                  // e.g. "c-8f3a21b94d5e0a17": 8 to 64 letters, digits, - and _
+  const a = new Uint8Array(8); crypto.getRandomValues(a);
+  return 'c-' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+let chatId = newChatId();               // the chat on screen (a new chat already has its id)
+let chats = [];                         // the server's list: [{chat_id, title, created_at, updated_at}], newest first
+let historyState = 'idle';              // 'loading', 'ok', 'failed' (server unreachable) or 'off' (403: no history here)
+const visitChats = new Map();           // this visit's chats the server does not have: id -> {chat_id, title, updated_at, messages}
+const fileChats = new Set();            // chats that sent a question with an attached file (the server does not keep them)
+const chatCache = new Map();            // chats downloaded during this visit (for "Made by fauji.ai" on the Files page)
+let historyToken = 0, openToken = 0, openingId = null;
+const historyUrl = id => HISTORY_URL + (id ? '/' + encodeURIComponent(id) : '');
+const titleOf = msgs => { const q = msgs.find(m => m.role === 'user'); return ((q && q.content) || 'New chat').replace(/\s+/g, ' ').trim().slice(0, 60); };
+const timeOf = c => Date.parse(c.updated_at) || 0;
+const copyMsgs = list => JSON.parse(JSON.stringify((list || []).filter(m => !(m.role === 'assistant' && !m.content))));
+const onServer = id => chats.some(c => c.chat_id === id);
+
+// Chats used to be kept in this browser ("fauji.chats.<email>"). The server keeps them now, so the old copies go.
+try { Object.keys(localStorage).filter(k => k.startsWith('fauji.chats.')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+
+function chatEntry(id) { return chats.find(c => c.chat_id === id) || visitChats.get(id) || null; }
+// The sidebar: the server's chats plus this visit's chats the server does not have, newest first
+function sidebarChats() {
+  const list = chats.slice();
+  visitChats.forEach(v => { if (!onServer(v.chat_id)) list.push(v); });
+  return list.sort((a, b) => timeOf(b) - timeOf(a));
+}
+// "Not saved": a chat with an attached file, or one the server did not keep
+function isUnsaved(id) {
+  const v = visitChats.get(id);
+  return fileChats.has(id) || (!!v && !v.pending && historyState === 'ok' && !onServer(id));
+}
+// This visit's own copy is used when the server does not have the chat (or not all of it), or cannot be reached
+function useVisitCopy(id) {
+  const v = visitChats.get(id);
+  return !!v && !v.pending && (fileChats.has(id) || !onServer(id) || historyState !== 'ok');
+}
+
+async function loadHistory(quiet) {
+  const token = ++historyToken;
+  if (!userEmail) { chats = []; historyState = 'idle'; renderChatList(); return false; }
+  if (historyState !== 'ok') { historyState = 'loading'; renderChatList(); }
+  let state = 'failed', list = [];
+  try {
+    const r = await fetch(historyUrl());
+    if (r.status === 403) state = 'off';
+    else if (r.ok) { const d = await r.json(); list = (d && Array.isArray(d.chats) ? d.chats : []).filter(c => c && c.chat_id); state = 'ok'; }
+  } catch (e) {}
+  if (token !== historyToken) return false;
+  historyState = state;
+  if (state === 'ok') {
+    chats = list;
+    // this visit's chats that the server now has (and that had no attached file) open from the server again
+    [...visitChats.keys()].forEach(id => { if (!fileChats.has(id) && !visitChats.get(id).pending && onServer(id)) visitChats.delete(id); });
+  } else if (state === 'off') chats = [];
+  else if (!quiet) notice('History unavailable: your saved chats could not be loaded. You can keep chatting.');
+  renderChatList(); renderTitle();
+  if (!filesView.hidden && fvTab === 'outputs') { fvOutputs = null; renderFiles(); }
+  return state === 'ok';
+}
+
+// After each answer the sidebar is brought up to date. The chat on screen is not downloaded again.
+async function afterAnswer() {
+  const id = chatId, now = new Date().toISOString();
+  const v = visitChats.get(id), isNew = !!(v && v.pending);
+  const known = chats.find(c => c.chat_id === id);
+  if (known) known.updated_at = now;                           // a later answer: the chat moves to the top
+  if (fileChats.has(id) || historyState !== 'ok' || !known) {  // the server does not keep it (or can't be asked): keep it for this visit
+    const c = v || { chat_id: id, title: (known && known.title) || titleOf(messages), created_at: now };
+    delete c.pending; c.updated_at = now; c.messages = copyMsgs(messages);
+    visitChats.set(id, c);
+  } else visitChats.delete(id);
+  renderChatList(); renderTitle(); renderSaveNote();
+  if (isNew && historyState !== 'off') await loadHistory(true);   // a new chat's first answer: the server's list, with its title
+}
+// A vote changes a chat this visit keeps a copy of
+function syncVisitCopy() { const v = visitChats.get(chatId); if (v && !v.pending) v.messages = copyMsgs(messages); }
+// The chat's id was already in use (409): the chat goes on under a new id
+function moveChatId(oldId, newId) {
+  const v = visitChats.get(oldId);
+  if (v) { visitChats.delete(oldId); v.chat_id = newId; visitChats.set(newId, v); }
+  if (fileChats.delete(oldId)) fileChats.add(newId);
+  if (chatAttach[oldId]) { chatAttach[newId] = chatAttach[oldId]; delete chatAttach[oldId]; storeAttach(); }
+  if (chatId === oldId) chatId = newId;
+}
+
+// The patrol plan or aircraft attached in the Skills panel belong to the chat they were attached in: when you switch
+// chats they are put away, and put back when you come back to that chat (kept for this browser tab).
+const ATTACH_KEY = 'fauji.chatAttachments';
+let chatAttach = {};
+try { chatAttach = JSON.parse(sessionStorage.getItem(ATTACH_KEY) || '{}') || {}; } catch (e) { chatAttach = {}; }
+function storeAttach() {
+  const ids = Object.keys(chatAttach);
+  ids.slice(0, Math.max(0, ids.length - 30)).forEach(k => delete chatAttach[k]);     // the 30 most recent are kept
+  try { sessionStorage.setItem(ATTACH_KEY, JSON.stringify(chatAttach)); } catch (e) {}
+}
+function rememberAttachments() {
+  if (!window.getPlanChatState || !messages.length) return;
+  const st = window.getPlanChatState();
+  delete chatAttach[chatId];
+  if (st && (st.planText || (st.airList && st.airList.length))) chatAttach[chatId] = st;
+  storeAttach();
+}
+function restoreAttachments(id) {
+  if (chatAttach[id] && window.setPlanChatState) window.setPlanChatState(chatAttach[id]);
+  else if (window.resetPlanChat) window.resetPlanChat();
+}
+window.addEventListener('pagehide', rememberAttachments);
+// A chat that used a Skill, opened when its patrol plan or aircraft are no longer attached
+function skillNote() {
+  const used = messages.filter(m => m.role === 'assistant' && m.skill).map(m => m.skill);
+  if (!used.length || !window.getPlanChatState) return;
+  const st = window.getPlanChatState(), last = used[used.length - 1];
+  if (last === 'aircraft' ? (st.airList && st.airList.length) : st.planText) return;
+  notice(last === 'aircraft'
+    ? 'This chat used the aircraft comparison. The aircraft are no longer attached: choose them again in Skills to keep asking about them.'
+    : 'This chat used a patrol plan. The plan is no longer attached: make it again in Skills to keep asking about it.');
+}
+
+// Switch the screen to another chat (or to a new, empty one)
+function showChat(id, msgs, forgetOld) {
+  if (!forgetOld) rememberAttachments();
+  openToken++; openingId = null;
+  chatId = id; messages = msgs;
+  restoreAttachments(id);
+  renderAll(); renderChatList();
+  status.textContent = ''; notice('');
+  skillNote();
+}
+async function openChat(id) {
+  closeFiles(); closeSidebarOnPhone();
+  if (currentController) { status.textContent = 'Press Stop first, then open another chat.'; return; }
+  if (id === chatId && messages.length) return;                     // already on screen
+  if (useVisitCopy(id)) { showChat(id, copyMsgs(visitChats.get(id).messages)); return; }
+  const token = ++openToken;
+  openingId = id; renderChatList(); status.textContent = 'Opening the chat…';
+  let data = null, code = 0;
+  try { const r = await fetch(historyUrl(id)); code = r.status; if (r.ok) data = await r.json(); } catch (e) {}
+  if (token !== openToken) return;                                  // another chat was chosen meanwhile
+  openingId = null; status.textContent = '';
+  if (currentController) { renderChatList(); return; }              // an answer started meanwhile: stay
+  if (!data) {
+    if (code === 404) { chats = chats.filter(c => c.chat_id !== id); notice('That chat is no longer in your history (it may have been deleted on another device).'); }
+    else notice('History unavailable: the chat could not be opened. Try again in a moment.');
+    renderChatList(); return;
+  }
+  chatCache.set(id, data);
+  const entry = chats.find(c => c.chat_id === id);
+  if (entry && data.title) entry.title = data.title;
+  showChat(id, Array.isArray(data.messages) ? data.messages : []);
+}
+async function deleteChat(id) {
+  if (currentController && id === chatId) { status.textContent = 'Press Stop first, then delete this chat.'; return; }
+  let ok = false;
+  if (historyState !== 'off') {
+    try { const r = await fetch(historyUrl(id), { method: 'DELETE' }); ok = r.ok || r.status === 404; } catch (e) {}
+  }
+  if (!ok && onServer(id)) { notice('The chat could not be deleted: history unavailable. Try again in a moment.'); return; }
+  chats = chats.filter(c => c.chat_id !== id); visitChats.delete(id); fileChats.delete(id); chatCache.delete(id);
+  delete chatAttach[id]; storeAttach();
+  if (chatId === id) showChat(newChatId(), [], true); else renderChatList();
+  fvOutputs = null; if (!filesView.hidden) renderFiles();
+  status.textContent = 'Chat deleted.';
+}
+async function renameChat(id, title) {
+  title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const entry = chatEntry(id), v = visitChats.get(id);
+  if (!entry || !title || title === entry.title) { renderChatList(); renderTitle(); return; }
+  const old = entry.title;
+  entry.title = title; if (v) v.title = title;                      // shown at once
+  renderChatList(); renderTitle();
+  if (!onServer(id)) return;                                        // only in this visit: nothing to rename on the server
+  let ok = false;
+  try {
+    const r = await fetch(historyUrl(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) });
+    if (r.ok) { ok = true; const d = await r.json().catch(() => null); if (d && d.title) { entry.title = d.title; if (v) v.title = d.title; } }
+  } catch (e) {}
+  if (!ok) { entry.title = old; if (v) v.title = old; notice('The chat could not be renamed: history unavailable. Try again in a moment.'); }
+  renderChatList(); renderTitle();
+}
+const clearBtn = document.getElementById('clearChatsBtn');
+function disarmClear() { clearBtn.dataset.armed = ''; clearBtn.textContent = 'Delete all my chats'; }
+clearBtn.onclick = async () => {
+  if (currentController) { status.textContent = 'Press Stop first, then delete your chats.'; document.getElementById('userMenu').hidden = true; return; }
+  if (clearBtn.dataset.armed !== '1') { clearBtn.dataset.armed = '1'; clearBtn.textContent = 'Delete all your chats? Click again'; return; }
+  disarmClear(); document.getElementById('userMenu').hidden = true;
+  let ok = historyState === 'off';
+  if (!ok) { try { ok = (await fetch(historyUrl(), { method: 'DELETE' })).ok; } catch (e) {} }
+  if (!ok) { notice('Your chats could not be deleted: history unavailable. Try again in a moment.'); return; }
+  chats = []; visitChats.clear(); fileChats.clear(); chatCache.clear(); chatAttach = {}; storeAttach();
+  showChat(newChatId(), [], true);
+  fvOutputs = null; if (!filesView.hidden) renderFiles();
+  status.textContent = 'All your chats were deleted.';
+};
+
+function closeRowMenus() { document.querySelectorAll('.row-menu').forEach(m => m.remove()); document.querySelectorAll('.chat-row .more').forEach(b => b.setAttribute('aria-expanded', 'false')); }
+function renderChatList() {
+  const list = document.getElementById('chatList');
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  list.innerHTML = '';
+  let shown = sidebarChats();
+  if (q) shown = shown.filter(c => (c.title || '').toLowerCase().includes(q));     // titles only: the chats are on the server
+  document.getElementById('listLabel').textContent = q ? 'Results' : 'Recents';
+  const say = text => list.appendChild(el('div', 'sb-empty', text));
+  if (historyState === 'failed') {
+    const p = say('History unavailable. ');
+    const again = el('button', 'sb-retry', 'Try again'); again.type = 'button'; again.onclick = () => loadHistory();
+    p.appendChild(again);
+  } else if (historyState === 'off') say('Chat history is not available for this sign-in.');
+  if (!shown.length) {
+    if (historyState === 'loading') say('Loading your chats…');
+    else if (historyState === 'ok' || historyState === 'idle') say(q ? 'No matching chats' : 'No chats yet');
+    return;
+  }
+  shown.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'chat-row' + (c.chat_id === chatId ? ' active' : '') + (c.chat_id === openingId ? ' loading' : '');
+    const unsaved = isUnsaved(c.chat_id);
+    const open = document.createElement('button');
+    open.className = 'open'; open.title = c.title + (unsaved ? ' (not saved in your history: it stays here until you reload or close the page)' : '');
+    open.appendChild(el('span', 'tt', c.title));
+    if (unsaved) open.appendChild(el('span', 'tag', 'Not saved'));
+    open.onclick = () => openChat(c.chat_id);
+    row.appendChild(open);
+    if (c.pending) { list.appendChild(row); return; }               // its first answer is still coming
+    const more = document.createElement('button');
+    more.className = 'icon-btn more'; more.innerHTML = ICON.more; more.title = 'More'; more.setAttribute('aria-expanded', 'false');
+    more.onclick = (e) => {
+      e.stopPropagation();
+      const wasOpen = more.getAttribute('aria-expanded') === 'true';
+      closeRowMenus(); if (wasOpen) return;
+      more.setAttribute('aria-expanded', 'true');
+      const menu = document.createElement('div'); menu.className = 'row-menu';
+      menu.onclick = ev => ev.stopPropagation();
+      const ren = document.createElement('button'); ren.innerHTML = ICON.edit + ' Rename';
+      ren.onclick = () => {
+        closeRowMenus();
+        const inp = document.createElement('input'); inp.value = c.title;
+        row.replaceChildren(inp); inp.focus(); inp.select();
+        let done = false;
+        const finish = (ok) => { if (done) return; done = true; ok ? renameChat(c.chat_id, inp.value) : renderChatList(); };
+        inp.onkeydown = ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); };
+        inp.onblur = () => finish(true);
+      };
+      const del = document.createElement('button'); del.className = 'danger'; del.innerHTML = ICON.trash + ' Delete';
+      del.onclick = () => {
+        if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.innerHTML = ICON.trash + ' Click to confirm'; return; }
+        closeRowMenus(); deleteChat(c.chat_id);
+      };
+      const exp = document.createElement('button'); exp.innerHTML = ICON.dl + ' Download';
+      exp.onclick = () => { closeRowMenus(); exportChat(c.chat_id); };
+      menu.append(ren, exp, del); row.appendChild(menu);
+    };
+    row.appendChild(more);
+    list.appendChild(row);
+  });
+}
+
+// sidebar open / collapse / search
+function closeSidebarOnPhone() { app.classList.remove('side-open'); }
+document.getElementById('collapseBtn').onclick = () => {
+  const c = app.classList.toggle('side-collapsed');
+  try { localStorage.setItem('fauji.sidebar', c ? 'collapsed' : 'open'); } catch (e) {}
+};
+try { if (localStorage.getItem('fauji.sidebar') === 'collapsed') app.classList.add('side-collapsed'); } catch (e) {}
+document.getElementById('menuBtn').onclick = () => app.classList.add('side-open');
+document.getElementById('sideBackdrop').onclick = closeSidebarOnPhone;
+document.getElementById('searchBtn').onclick = () => {
+  app.classList.remove('side-collapsed');
+  const box = document.getElementById('searchBox');
+  box.hidden = !box.hidden;
+  const inp = document.getElementById('searchInput');
+  if (box.hidden) { inp.value = ''; renderChatList(); } else inp.focus();
+};
+document.getElementById('searchInput').addEventListener('input', renderChatList);
+
+// ---------------------------------------------------------------- chat title at the top: Rename / Download / Delete
+const titleBtn = document.getElementById('chatTitle'), titleMenu = document.getElementById('titleMenu');
+function renderTitle() {
+  const entry = chatEntry(chatId);
+  const text = messages.length ? ((entry && entry.title) || titleOf(messages)) : '';
+  titleBtn.querySelector('.t').textContent = text;
+  titleBtn.hidden = !text;
+  titleBtn.disabled = !entry || !!entry.pending;      // the menu works once the chat's first answer has arrived
+  titleMenu.hidden = true;
+}
+titleBtn.onclick = (e) => {
+  e.stopPropagation();
+  const wasHidden = titleMenu.hidden;
+  closePops(); closeRowMenus();
+  titleMenu.hidden = !wasHidden;
+  titleBtn.setAttribute('aria-expanded', String(!titleMenu.hidden));
+  const del = document.getElementById('tmDelete'); del.dataset.armed = ''; del.lastChild.textContent = 'Delete';
+};
+document.getElementById('tmRename').onclick = () => {
+  closePops();
+  const id = chatId, entry = chatEntry(id); if (!entry) return;
+  const inp = document.createElement('input'); inp.id = 'titleEdit'; inp.value = entry.title;
+  titleBtn.hidden = true; titleBtn.after(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = (ok) => { if (done) return; done = true; inp.remove(); titleBtn.hidden = false; if (ok) renameChat(id, inp.value); else renderTitle(); };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+};
+document.getElementById('tmExport').onclick = () => { closePops(); exportChat(chatId); };
+document.getElementById('tmDelete').onclick = (e) => {
+  e.stopPropagation();
+  const del = e.currentTarget;
+  if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.lastChild.textContent = 'Click to confirm'; return; }
+  closePops(); deleteChat(chatId);
+};
+
+// ---------------------------------------------------------------- download a chat as a Markdown (.md) file
+// A chat that is not on screen is fetched from the server first.
+async function exportChat(id) {
+  const entry = chatEntry(id);
+  let chat;
+  if (id === chatId && messages.length) chat = { title: (entry && entry.title) || titleOf(messages), updated_at: entry && entry.updated_at, messages: copyMsgs(messages) };
+  else if (useVisitCopy(id)) chat = visitChats.get(id);
+  else {
+    status.textContent = 'Getting the chat…';
+    try { const r = await fetch(historyUrl(id)); if (!r.ok) throw new Error(r.status); chat = await r.json(); chatCache.set(id, chat); }
+    catch (e) { status.textContent = ''; notice('The chat could not be downloaded: history unavailable. Try again in a moment.'); return; }
+  }
+  const title = chat.title || (entry && entry.title) || titleOf(chat.messages || []);
+  const when = chat.updated_at ? new Date(chat.updated_at).toLocaleString() : new Date().toLocaleString();
+  const parts = [`# ${title}`, '', `Exported from fauji.ai on ${new Date().toLocaleString()} (last message ${when}).`, ''];
+  (chat.messages || []).forEach(m => {
+    if (m.role === 'user') {
+      parts.push('## You', '');
+      if (m.files && m.files.length) parts.push(`_Attached: ${m.files.join(', ')}_`, '');
+      parts.push(m.content, '');
+    } else {
+      parts.push('## fauji.ai', '', m.content || '', '');
+      if (m.sources && m.sources.length) {
+        parts.push('**Sources**', '');
+        m.sources.forEach((s, i) => parts.push(`${i + 1}. ${srcName(s)}${s.uploaded ? ' (your document)' : ''}: ${(s.snippet || '').replace(/\s+/g, ' ').slice(0, 300)}…`));
+        parts.push('');
+      }
+    }
+  });
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'chat';
+  saveBlob(new Blob([parts.join('\n')], { type: 'text/markdown' }), `fauji-chat-${slug}.md`);
+  status.textContent = 'Chat downloaded.';
+}
+function saveBlob(blob, name) {
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+
+// ---------------------------------------------------------------- "jump to latest" button
+const jumpBtn = document.getElementById('jumpBtn');
+function updateJump() {
+  const away = chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight;
+  jumpBtn.hidden = messages.length === 0 || away < 160;
+}
+chatWindow.addEventListener('scroll', updateJump, { passive: true });
+window.addEventListener('resize', updateJump);
+jumpBtn.onclick = () => chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' });
+
+// ---------------------------------------------------------------- new chat / render
+function newChat() {
+  closeFiles();
+  if (currentController) { status.textContent = 'Press Stop first, then start a new chat.'; return; }
+  showChat(newChatId(), []);              // a new chat id; the plan and aircraft attached here stay with the old chat
+  closeSidebarOnPhone();
+  promptInput.value = ''; syncInput(); promptInput.focus();
+}
+document.getElementById('newChatBtn').onclick = newChat;
+document.getElementById('infoBtn').onclick = () => { const a = document.getElementById('about'); a.hidden = !a.hidden; };
+document.querySelectorAll('.ex').forEach(b => b.onclick = () => { promptInput.value = b.dataset.q; syncInput(); sendMessage(); });
+
+// The line under the attached files: the server does not keep chats with an attached file
+function renderSaveNote() {
+  const n = document.getElementById('saveNote');
+  n.textContent = fileChats.has(chatId)
+    ? "This chat isn't saved in your history because it has an attached file. It stays in the sidebar until you reload or close the page."
+    : docs.some(d => !d.viewOnly) ? "This chat won't be saved in your history because it has an attached file." : '';
+  n.hidden = !n.textContent;
+}
+
+function renderAll() {
+  chatWindow.innerHTML = "";
+  chatCol.classList.toggle('empty', messages.length === 0);
+  renderTitle();
+  promptInput.placeholder = messages.length ? 'Reply to fauji.ai…' : 'How can I help you today?';
+  renderSaveNote();
+  messages.forEach((m, i) => {
+    if (m.role === 'user') appendUserBubble(m);
+    else appendAssistantBubble(m.content, i, m.turn_id, m.truncated, m.vote, m.sources);
+  });
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+  updateJump();
+  refreshChatSide();
+}
+
+// File kinds, from the file name. pdf/docx/txt go to the server as they are; excel/csv/code/md/html are turned
+// into plain text for the AI (SEND_EXTRA_FILES_TO_AI); images are only shown.
+const CODE_LANGS = {
+  py: 'python', js: 'javascript', mjs: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typescript', java: 'java',
+  c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', hpp: 'cpp', cs: 'csharp', go: 'go', rs: 'rust', rb: 'ruby', php: 'php', kt: 'kotlin',
+  swift: 'swift', sh: 'bash', bash: 'bash', ps1: 'powershell', bat: 'dos', sql: 'sql', json: 'json', yaml: 'yaml', yml: 'yaml',
+  xml: 'xml', css: 'css', scss: 'scss', ini: 'ini', toml: 'ini', cfg: 'ini', conf: 'ini', r: 'r', m: 'matlab', lua: 'lua',
+  pl: 'perl', dart: 'dart', scala: 'scala', vb: 'vbnet', log: 'plaintext', tex: 'latex',
+};
+const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'];
+function extOf(name) { const m = String(name).toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+function fileType(name) {
+  const ext = extOf(name);
+  if (ext === 'pdf' || ext === 'docx' || ext === 'txt') return ext;
+  if (ext === 'xlsx' || ext === 'xlsm') return 'excel';
+  if (ext === 'csv' || ext === 'tsv') return 'csv';
+  if (ext === 'md' || ext === 'markdown') return 'md';
+  if (ext === 'html' || ext === 'htm') return 'html';
+  if (IMAGE_EXT.includes(ext)) return 'image';
+  if (CODE_LANGS[ext]) return 'code';
+  return 'other';
+}
+const UPLOAD_AS_IS = ['pdf', 'docx', 'txt'];
+const TEXT_FOR_AI = ['excel', 'csv', 'code', 'md', 'html'];
+function fileIcon(kind, small) {
+  const s = document.createElement('span');
+  const cls = kind === 'html' ? 'code' : kind;
+  s.className = 'ficon ' + cls + (small ? ' sm' : '');
+  s.textContent = { pdf: 'PDF', docx: 'DOC', txt: 'TXT', code: '</>', html: '</>', md: 'MD', excel: 'XLS', csv: 'CSV', image: 'IMG', table: 'TBL', src: 'SRC' }[kind] || 'FILE';
+  return s;
+}
+
+function appendUserBubble(m) {
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  const refs = m.fileRefs || (m.files || []).map(name => ({ name }));
+  if (refs.length) {
+    const files = document.createElement('div'); files.className = 'files';
+    refs.forEach(ref => {
+      const card = document.createElement('button'); card.className = 'file-card' + (ref.viewOnly ? ' view-only' : ''); card.type = 'button';
+      card.title = 'Open ' + ref.name + (ref.viewOnly ? ' (view only: not read by the AI)' : '');
+      const t = document.createElement('span'); t.className = 't'; t.textContent = ref.name;
+      card.append(fileIcon(fileType(ref.name)), t);
+      card.onclick = () => openFileRef(ref);
+      files.appendChild(card);
+    });
+    div.appendChild(files);
+  }
+  const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = m.content;
+  div.appendChild(bubble);
+  chatWindow.appendChild(div);
+}
+
+function appendAssistantBubble(content, index, turnId, truncated, vote, sources) {
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = `msg-${index}`;
+
+  const responseDiv = document.createElement('div');
+  responseDiv.className = 'response';
+  responseDiv.innerHTML = mdToSafeHtml(content);
+  enhanceAnswer(responseDiv);
+  div.appendChild(responseDiv);
+
+  if (truncated) {
+    const note = document.createElement('div');
+    note.className = 'truncated-note';
+    note.textContent = 'This answer stopped before the end (it was stopped, or it was too long).';
+    div.appendChild(note);
+  }
+
+  const srcDiv = document.createElement('div');
+  srcDiv.className = 'sources-holder';
+  renderSources(srcDiv, sources, index);
+  div.appendChild(srcDiv);
+
+  if (content) {     // no toolbar under an empty placeholder while waiting for the first words
+    const toolbar = document.createElement('div');
+    toolbar.className = 'toolbar';
+    const mk = (icon, title, fn, cls) => { const b = document.createElement('button'); b.innerHTML = icon; b.title = title; b.setAttribute('aria-label', title); if (cls) b.className = cls; b.onclick = fn; toolbar.appendChild(b); return b; };
+    const copyBtn = mk(ICON.copy, 'Copy answer', () => copyAnswer(index, copyBtn));
+    if (index === messages.length - 1) mk(ICON.regen, 'Regenerate answer', () => regenerate(index));   // the last answer only
+    const upBtn = mk(ICON.up, 'Good answer', () => vote_(index, turnId, 'up', upBtn, downBtn), vote === 'up' ? 'active-up' : '');
+    const downBtn = mk(ICON.down, 'Bad answer', () => vote_(index, turnId, 'down', upBtn, downBtn), vote === 'down' ? 'active-down' : '');
+    const feedbackStatus = document.createElement('span');
+    feedbackStatus.className = 'feedback-status';
+    feedbackStatus.id = `feedback-status-${index}`;
+    toolbar.appendChild(feedbackStatus);
+    div.appendChild(toolbar);
+  }
+  chatWindow.appendChild(div);
+  return responseDiv;
+}
+
+// Code blocks and tables in an answer get a header with Copy and "Open" (opens them in the right panel)
+function enhanceAnswer(root) {
+  root.querySelectorAll('pre > code').forEach(code => {
+    const pre = code.parentElement;
+    const lang = ((code.className.match(/language-([\w+-]+)/) || [])[1]) || '';
+    const text = code.textContent.replace(/\n$/, '');
+    const block = document.createElement('div'); block.className = 'block';
+    const head = document.createElement('div'); head.className = 'block-head';
+    const label = document.createElement('span'); label.textContent = lang || 'code';
+    const grow = document.createElement('span'); grow.className = 'grow';
+    const copyB = document.createElement('button'); copyB.innerHTML = ICON.copySm + ' Copy';
+    copyB.onclick = async () => { if (await copyText(text)) { copyB.innerHTML = ICON.copySm + ' Copied'; setTimeout(() => copyB.innerHTML = ICON.copySm + ' Copy', 1500); } };
+    const openB = document.createElement('button'); openB.innerHTML = ICON.open + ' Open';
+    openB.onclick = () => openViewer({ kind: 'code', lang, code: text, title: (lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet' });
+    head.append(label, grow, copyB, openB);
+    pre.replaceWith(block); block.append(head, pre);
+    highlightLater(code, lang);
+  });
+  root.querySelectorAll('table').forEach(table => {
+    const block = document.createElement('div'); block.className = 'block';
+    const head = document.createElement('div'); head.className = 'block-head';
+    const label = document.createElement('span'); label.textContent = 'Table';
+    const grow = document.createElement('span'); grow.className = 'grow';
+    const copyB = document.createElement('button'); copyB.innerHTML = ICON.copySm + ' Copy as CSV';
+    copyB.onclick = async () => { if (await copyText(tableToCsv(table))) { copyB.innerHTML = ICON.copySm + ' Copied'; setTimeout(() => copyB.innerHTML = ICON.copySm + ' Copy as CSV', 1500); } };
+    const openB = document.createElement('button'); openB.innerHTML = ICON.open + ' Open';
+    openB.onclick = () => openViewer({ kind: 'table', html: table.outerHTML, csv: tableToCsv(table), title: 'Table from answer' });
+    head.append(label, grow, copyB, openB);
+    const wrap = document.createElement('div'); wrap.className = 'table-wrap';
+    table.replaceWith(block); wrap.appendChild(table); block.append(head, wrap);
+  });
+}
+function tableToCsv(table) {
+  return Array.from(table.rows).map(r => Array.from(r.cells).map(c => {
+    const v = c.textContent.trim(); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }).join(',')).join('\n');
+}
+
+// highlight.js is loaded only when a code block first appears
+let hljsLoading = null;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+function highlightLater(codeEl, lang) {
+  if (!hljsLoading) hljsLoading = window.hljs ? Promise.resolve() : loadScript('vendor/highlight-11.12.0.min.js');
+  hljsLoading.then(() => {
+    try {
+      const r = lang && hljs.getLanguage(lang) ? hljs.highlight(codeEl.textContent, { language: lang }) : hljs.highlightAuto(codeEl.textContent);
+      codeEl.innerHTML = r.value; codeEl.classList.add('hljs');
+    } catch (e) {}
+  }).catch(() => {});
+}
+
+async function sendMessage() {
+  const text = promptInput.value.trim();
+  if (!text) return;
+  if (currentController) { status.textContent = 'Wait for the answer to finish (or press Stop), then send.'; return; }   // Enter while answering
+  if (openingId) { status.textContent = 'Opening the chat… send your question when it is open.'; return; }
+  if (docs.some(d => d.busy)) { status.textContent = "Please wait until the attached file has been read."; return; }
+  promptInput.value = ""; syncInput();
+  const files = docs.filter(d => d.doc_id && !d.busy).map(d => d.name);
+  const fileRefs = docs.filter(d => !d.busy && (d.doc_id || d.viewOnly)).map(d => ({ name: d.name, id: d.libId || null, viewOnly: !!d.viewOnly }));
+  messages.push(Object.assign({ role: 'user', content: text }, files.length ? { files } : {}, fileRefs.length ? { fileRefs } : {}));
+  renderAll();
+  await streamAssistantReply();
+}
+
+// Redraw after an answer finishes without pulling the reader back down if they had scrolled up to read
+function renderKeepingScroll() {
+  const away = chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight > 160;
+  const top = chatWindow.scrollTop;
+  renderAll();
+  if (away) { chatWindow.scrollTop = top; updateJump(); }
+}
+
+// The conversation sent to the server: complete exchanges only, so the turns always alternate You / fauji.ai.
+// (An empty or failed reply in the middle can make the model fail on every later question.)
+function cleanHistory(list) {
+  const out = [];
+  for (const m of list) {
+    if (!m.content) continue;
+    const turn = { role: m.role, content: m.content };
+    if (out.length && out[out.length - 1].role === m.role) out[out.length - 1] = turn;   // keep the later of two in a row
+    else out.push(turn);
+  }
+  return out;
+}
+// A reply failed before any text arrived: remove it and the question it answered, and put the question back in
+// the box so Send tries again with a clean conversation.
+function dropFailedTurn(placeholderIndex, message) {
+  messages.splice(placeholderIndex, 1);
+  const q = messages[placeholderIndex - 1];
+  if (q && q.role === 'user') {
+    messages.splice(placeholderIndex - 1, 1);
+    if (!promptInput.value.trim()) { promptInput.value = q.content; syncInput(); }
+    message += ' Your question is back in the box: press Send to try again.';
+  }
+  const v = visitChats.get(chatId);
+  if (v && v.pending && !messages.length) visitChats.delete(chatId);
+  if (!messages.length) fileChats.delete(chatId);           // nothing was asked in this chat after all
+  renderAll(); renderChatList();
+  status.textContent = message;
+}
+
+async function regenerate(index) {
+  if (currentController || openingId || index !== messages.length - 1) return;   // the server replaces the last answer
+  messages = messages.slice(0, index);
+  renderAll();
+  await streamAssistantReply();
+}
+
+async function streamAssistantReply() {
+  sendBtn.disabled = true;
+  stopBtn.disabled = false;
+  syncInput();
+  status.textContent = "";
+
+  currentController = new AbortController();
+
+  const placeholderIndex = messages.length;
+  messages.push({ role: 'assistant', content: '', turn_id: null, truncated: false, vote: null, sources: null });
+  renderAll();
+  const responseDiv = document.querySelector(`#msg-${placeholderIndex} .response`);
+
+  const docIds = docs.filter(d => d.doc_id && !d.busy).map(d => d.doc_id);
+  const planText = (window.currentPlanContext && window.currentPlanContext()) || "";
+  const aircraftIds = (window.currentAircraftContext && window.currentAircraftContext()) || null;
+  messages[placeholderIndex].with_doc = docIds.length > 0;
+  messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft' : null);
+  if (docIds.length) fileChats.add(chatId);                 // the server does not keep chats with an attached file
+  if (!chatEntry(chatId)) {                                  // a new chat shows in the sidebar at once
+    const now = new Date().toISOString();
+    visitChats.set(chatId, { chat_id: chatId, title: titleOf(messages), created_at: now, updated_at: now, messages: [], pending: true });
+  }
+  renderChatList(); renderTitle(); renderSaveNote();
+
+  try {
+    const ask = () => fetch(CHAT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+      body: JSON.stringify({
+        // The whole conversation so far is sent: this is what lets the model use earlier messages as context.
+        messages: cleanHistory(messages.slice(0, placeholderIndex)),
+        chat_id: chatId,                                     // the server saves the answer in this chat
+        ...(docIds.length ? { session_id: SESSION_ID, doc_ids: docIds } : {}),
+        ...(planText ? { plan_context: planText } : {}),
+        ...(aircraftIds ? { aircraft_ids: aircraftIds } : {})
+      }),
+      signal: currentController.signal
+    });
+    let resp = await ask();
+    if (resp.status === 409) {                               // the chat id is already used by someone else: new id, once more
+      moveChatId(chatId, newChatId());
+      resp = await ask();
+    }
+
+    if (!resp.ok) {
+      let detail = resp.statusText;
+      try { detail = (await resp.json()).detail || detail; } catch (e) {}
+      if (resp.status === 410) { docs = []; renderChips(); }
+      dropFailedTurn(placeholderIndex, "Error: " + detail);
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let accumulated = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const item = JSON.parse(line);
+        messages[placeholderIndex].turn_id = item.turn_id;
+        if (item.sources) messages[placeholderIndex].sources = item.sources;
+        if (item.error) status.textContent = "Server error: " + item.error;
+        if (item.chunk) {
+          accumulated += item.chunk;
+          messages[placeholderIndex].content = accumulated;
+          if (responseDiv) responseDiv.innerHTML = mdToSafeHtml(accumulated);
+          if (chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight < 120) chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+        if (item.done) messages[placeholderIndex].truncated = !!item.truncated;
+      }
+    }
+    if (!accumulated) {          // an error and no answer at all: take the failed question out of the conversation
+      dropFailedTurn(placeholderIndex, status.textContent.startsWith("Server error") ? status.textContent : "The server sent no answer.");
+      return;
+    }
+    if (!status.textContent.startsWith("Server error")) status.textContent = "";
+    renderKeepingScroll();
+    afterAnswer();
+  } catch (err) {
+    if (err.name === 'AbortError' && messages[placeholderIndex] && messages[placeholderIndex].content) {
+      status.textContent = "Stopped. The GPU server may still be finishing this reply in the background.";
+      renderKeepingScroll();
+      afterAnswer();
+    } else if (err.name === 'AbortError') {
+      dropFailedTurn(placeholderIndex, "Stopped before an answer arrived.");
+    } else {
+      dropFailedTurn(placeholderIndex, "Request failed: " + err);
+    }
+  } finally {
+    sendBtn.disabled = false;
+    stopBtn.disabled = true;
+    currentController = null;
+    syncInput();
+  }
+}
+
+// A file the page turned into text was uploaded as "name.xlsx.txt": show it under its own name again
+function srcName(s) { const n = s.doc_id || '(unknown document)'; return s.uploaded ? n.replace(/(\.[a-z0-9]+)\.txt$/i, '$1') : n; }
+
+// Sources: chips under the answer; a chip opens the excerpt in the right panel (text is set with textContent, never as HTML)
+function renderSources(container, sources, index) {
+  container.innerHTML = "";
+  if (!sources || !sources.length) return;
+  const box = document.createElement('div'); box.className = 'sources';
+  const label = document.createElement('div'); label.className = 'sources-label';
+  const nUp = sources.filter(s => s.uploaded).length;
+  label.textContent = `Sources · ${sources.length} excerpts searched` + (nUp ? `, ${nUp} from your document` : '');
+  const chips = document.createElement('div'); chips.className = 'src-chips';
+  sources.forEach((s, i) => {
+    const chip = document.createElement('button'); chip.type = 'button';
+    chip.className = 'src-chip' + (s.uploaded ? ' uploaded' : '');
+    chip.title = (s.snippet || '').slice(0, 200);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+    const t = document.createElement('span'); t.className = 't'; t.textContent = srcName(s);
+    chip.append(n, t);
+    chip.onclick = () => openViewer({ kind: 'source', source: s, n: i + 1, index });
+    chips.appendChild(chip);
+  });
+  box.append(label, chips);
+  container.appendChild(box);
+}
+
+// ---------------------------------------------------------------- attached documents
+const noticeEl = document.getElementById('notice');
+function notice(text) { noticeEl.textContent = text || ""; }
+
+function renderChips() {
+  const box = document.getElementById('docChips');
+  box.innerHTML = "";
+  refreshChatSide(); renderSaveNote();
+  docs.forEach(d => {
+    if (d.busy) {
+      const chip = document.createElement('div'); chip.className = 'chip busy';
+      chip.textContent = `${d.name} (reading...)`; box.appendChild(chip); return;
+    }
+    const kind = fileType(d.name);
+    const card = document.createElement('div'); card.className = 'file-card' + (d.viewOnly ? ' view-only' : ''); card.style.position = 'relative';
+    card.title = 'Open ' + d.name;
+    const t = document.createElement('span'); t.className = 't';
+    t.textContent = d.name;
+    const sub = document.createElement('span'); sub.className = 'sub';
+    if (d.viewOnly) sub.textContent = kind === 'image' ? "view only: the AI can't read images" : 'view only: not sent to the AI';
+    else sub.textContent = (d.converted ? 'read as text · ' : '') + (d.pages ? `${d.pages} pages · ` : '') +
+                           (d.mode === 'whole' ? 'used whole' : 'searched for each question');
+    t.appendChild(sub);
+    const x = document.createElement('button'); x.className = 'x chip'; x.style.cssText = 'border:none;background:none;padding:0 2px;margin-left:2px';
+    x.textContent = '×'; x.title = 'Remove this file';
+    x.onclick = (e) => { e.stopPropagation(); removeDoc(d); };
+    card.append(fileIcon(kind), t, x);
+    card.onclick = () => { if (d.file) openViewer({ kind: 'file', file: d.file }); };
+    box.appendChild(card);
+  });
+}
+
+async function uploadFile(file, opts = {}) {      // opts.libId: the file already is in Files ("Use in a new chat")
+  const kind = fileType(file.name);
+  if (extOf(file.name) === 'xls' || extOf(file.name) === 'doc') { notice(`${file.name}: old Office format. Save it as .${extOf(file.name)}x first, then attach it.`); return; }
+  if (kind === 'other') { notice(`${file.name}: this kind of file can't be attached. Use PDF, Word, TXT, Excel (.xlsx), CSV, code files or images.`); return; }
+  if (file.size > MAX_FILE_MB * 1024 * 1024) { notice(`${file.name}: larger than ${MAX_FILE_MB} MB.`); return; }
+
+  // Images (and, if switched off above, Excel/CSV/code) are only shown in the side panel: nothing is uploaded.
+  const viewOnly = kind === 'image' || (TEXT_FOR_AI.includes(kind) && !SEND_EXTRA_FILES_TO_AI);
+  if (viewOnly) {
+    if (docs.filter(d => d.viewOnly).length >= MAX_VIEW_ONLY) { notice(`At most ${MAX_VIEW_ONLY} view-only files at a time. Remove one first.`); return; }
+    notice("");
+    const voEntry = { name: file.name, file, viewOnly: true, libId: opts.libId || null, fromLibrary: !!opts.libId };
+    docs.push(voEntry);
+    renderChips();
+    if (!voEntry.libId) voEntry.libId = await saveToLibrary(file, true);
+    status.textContent = kind === 'image' ? `${file.name} added. The AI can't read images: click it to view it.` : `${file.name} added (view only).`;
+    return;
+  }
+
+  if (docs.filter(d => !d.viewOnly).length >= MAX_DOCS) { notice(`At most ${MAX_DOCS} files can be read by the AI at a time. Remove one first.`); return; }
+  notice("");
+  const entry = { name: file.name, busy: true, file, converted: TEXT_FOR_AI.includes(kind),   // the File stays in memory for the viewer
+                  libId: opts.libId || null, fromLibrary: !!opts.libId };
+  docs.push(entry);
+  renderChips();
+  if (!entry.libId) entry.libId = await saveToLibrary(file, false);      // keep a copy in Files
+
+  // Excel, CSV and code files: the server reads only PDF, DOCX and TXT, so the text is sent as "<name>.txt".
+  let body = file, uploadName = file.name;
+  if (entry.converted) {
+    status.textContent = `Turning ${file.name} into text for the AI ...`;
+    try {
+      const text = await fileToText(file, kind);
+      if (!text.trim()) throw new Error('no text found in the file');
+      body = new Blob([text], { type: 'text/plain' });
+      uploadName = file.name + '.txt';
+    } catch (err) {
+      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      notice(`${file.name}: could not be read (${err.message || err}).`);
+      status.textContent = "";
+      return;
+    }
+    if (body.size > MAX_FILE_MB * 1024 * 1024) {
+      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      notice(`${file.name}: the text is larger than ${MAX_FILE_MB} MB.`); status.textContent = ""; return;
+    }
+  }
+  status.textContent = kind === 'pdf' ? `Reading ${file.name} ... (scanned PDFs are read with OCR and take longer)` : `Reading ${file.name} ...`;
+  try {
+    const resp = await fetch(`${UPLOAD_URL}?session_id=${SESSION_ID}&filename=${encodeURIComponent(uploadName)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'x-api-key': API_KEY },
+      body
+    });
+    let data = {};
+    try { data = await resp.json(); } catch (e) {}
+    if (!resp.ok) {
+      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      notice(`${file.name}: ${data.detail || resp.statusText}`);
+      status.textContent = "";
+      return;
+    }
+    Object.assign(entry, data, { busy: false });
+    renderChips();
+    status.textContent = `${file.name} attached.`;
+    if (data.warnings && data.warnings.length) notice(`${file.name}: ` + data.warnings.join(' '));
+  } catch (err) {
+    docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+    notice(`${file.name}: upload failed (${err}).`);
+    status.textContent = "";
+  }
+}
+
+// Turn an Excel, CSV or code file into plain text for the AI
+async function fileToText(file, kind) {
+  if (kind === 'excel') {
+    const sheets = await readWorkbook(file);
+    return `File: ${file.name} (Excel workbook turned into text: one CSV block per sheet)\n\n` +
+           sheets.map(sh => `## Sheet: ${sh.sheet}\n${rowsToCsv(sh.data)}`).join('\n\n');
+  }
+  const text = await file.text();
+  return `File: ${file.name}\n\n` + text;
+}
+function cellText(v) {
+  if (v == null) return '';
+  if (v instanceof Date) {
+    const iso = v.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+  }
+  return String(v);
+}
+function rowsToCsv(rows) {
+  return rows.map(r => r.map(v => { const t = cellText(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(',')).join('\n');
+}
+// read-excel-file (loaded only when needed) returns every sheet as [{sheet, data: [[cell, ...], ...]}]
+async function readWorkbook(file) {
+  await loadOnce('readxl', 'vendor/read-excel-file-9.3.20.min.js');
+  const result = await window.readXlsxFile(file);
+  if (Array.isArray(result) && result.length && result[0] && Array.isArray(result[0].data)) return result;
+  return [{ sheet: 'Sheet1', data: Array.isArray(result) ? result : [] }];      // older versions: rows of the first sheet
+}
+const _loading = {};
+function loadOnce(key, src) { return _loading[key] || (_loading[key] = loadScript(src).catch(e => { delete _loading[key]; throw e; })); }
+
+async function removeDoc(entry) {
+  docs = docs.filter(d => d !== entry);
+  renderChips();
+  forgetUnsaved(entry);                // removed before it was used in any chat: don't keep it in Files
+  if (entry.doc_id) {
+    try { await fetch(`${UPLOAD_URL}/${entry.doc_id}?session_id=${SESSION_ID}`, { method: 'DELETE', headers: { 'x-api-key': API_KEY } }); } catch (e) {}
+  }
+}
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files);
+  e.target.value = "";
+  for (const f of files) await uploadFile(f);
+});
+// drag files onto the input box
+const inputBox = document.getElementById('inputBox');
+inputBox.addEventListener('dragover', e => { e.preventDefault(); inputBox.classList.add('drag'); });
+inputBox.addEventListener('dragleave', () => inputBox.classList.remove('drag'));
+inputBox.addEventListener('drop', async e => { e.preventDefault(); inputBox.classList.remove('drag'); for (const f of Array.from(e.dataTransfer.files)) await uploadFile(f); });
+
+function stopStreaming() { if (currentController) currentController.abort(); }
+
+// ---------------------------------------------------------------- feedback (same as chatbot.html)
+const FEEDBACK_REASONS = [['wrong', 'Factually wrong'], ['outdated', 'Outdated information'], ['not_relevant', "Doesn't answer my question"],
+                          ['incomplete', 'Incomplete'], ['repeats', "Repeats itself or doesn't stop"], ['sources', "Sources don't match the answer"],
+                          ['other', 'Other']];
+
+function closeFeedbackForm(index) { const f = document.getElementById(`fb-form-${index}`); if (f) f.remove(); }
+
+function openFeedbackForm(index, turnId, statusEl) {
+  const host = document.getElementById(`msg-${index}`);
+  if (!host || document.getElementById(`fb-form-${index}`)) return;
+  const form = document.createElement('div');
+  form.className = 'fb-form';
+  form.id = `fb-form-${index}`;
+  const title = document.createElement('div');
+  title.className = 'fb-title';
+  title.textContent = 'What went wrong? (optional)';
+  form.appendChild(title);
+  const chips = document.createElement('div');
+  chips.className = 'fb-chips';
+  FEEDBACK_REASONS.forEach(([id, label]) => {
+    const chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'fb-chip'; chip.dataset.reason = id; chip.textContent = label;
+    chip.setAttribute('aria-pressed', 'false');
+    chip.onclick = () => { const on = chip.classList.toggle('on'); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    chips.appendChild(chip);
+  });
+  form.appendChild(chips);
+  const ta = document.createElement('textarea');
+  ta.placeholder = 'Tell us more (optional)';
+  ta.maxLength = 2000;
+  form.appendChild(ta);
+  const actions = document.createElement('div');
+  actions.className = 'fb-actions';
+  const sendB = document.createElement('button');
+  sendB.type = 'button'; sendB.className = 'primary'; sendB.textContent = 'Send';
+  const skipB = document.createElement('button');
+  skipB.type = 'button'; skipB.textContent = 'Skip';
+  skipB.onclick = () => closeFeedbackForm(index);
+  sendB.onclick = async () => {
+    const reasons = Array.from(form.querySelectorAll('.fb-chip.on')).map(c => c.dataset.reason);
+    const comment = ta.value.trim();
+    if (!reasons.length && !comment) { closeFeedbackForm(index); return; }
+    sendB.disabled = true;
+    try {
+      const resp = await fetch(FEEDBACK_URL + '/details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+        body: JSON.stringify({ turn_id: turnId, reasons, comment: comment || null })
+      });
+      if (resp.ok) { statusEl.textContent = 'thanks, feedback saved'; closeFeedbackForm(index); }
+      else { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+    } catch (e) { statusEl.textContent = 'failed to save details'; sendB.disabled = false; }
+  };
+  actions.appendChild(sendB);
+  actions.appendChild(skipB);
+  form.appendChild(actions);
+  host.appendChild(form);
+}
+
+async function vote_(index, turnId, voteValue, upBtn, downBtn) {
+  messages[index].vote = voteValue;
+  upBtn.className = voteValue === 'up' ? 'active-up' : '';
+  downBtn.className = voteValue === 'down' ? 'active-down' : '';
+  syncVisitCopy();
+
+  const feedbackStatus = document.getElementById(`feedback-status-${index}`);
+  if (voteValue === 'up') closeFeedbackForm(index);
+
+  feedbackStatus.textContent = "saving...";
+  try {
+    const resp = await fetch(FEEDBACK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+      body: JSON.stringify({
+        turn_id: turnId,
+        vote: voteValue,
+        comment: null,
+        with_document: !!messages[index].with_doc,
+        skill: messages[index].skill || null           // (the conversation itself is not sent: the server has it)
+      })
+    });
+    feedbackStatus.textContent = resp.ok ? "feedback saved" : "failed to save feedback";
+  } catch (e) {
+    feedbackStatus.textContent = "failed to save feedback";
+  }
+  if (voteValue === 'down') openFeedbackForm(index, turnId, feedbackStatus);
+}
+
+// ---------------------------------------------------------------- Files: the user's file library (Way A)
+// Every attached file is kept in this browser (IndexedDB), separately for each signed-in account, until the user
+// deletes it on the Files page. Chats remember which files went with which question (fileRefs on user messages).
+// The rest of the page uses only FileStore. To keep files on the AI team's server instead (Way B), replace these
+// four functions with calls to the server, for example GET /files, GET /files/<id>, POST /files and DELETE /files/<id>.
+const FileStore = (() => {
+  let dbp = null;
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  function db() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('browser storage is not available'));
+      const r = indexedDB.open('fauji-library', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' }).createIndex('owner', 'owner');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('browser storage is not available'));
+    }).catch(e => { dbp = null; throw e; });
+    return dbp;
+  }
+  async function store(mode) { return (await db()).transaction('files', mode).objectStore('files'); }
+  let asked = false;
+  function keepData() {     // ask the browser once to keep fauji.ai's data even if the disk runs low
+    if (asked || !navigator.storage || !navigator.storage.persist) return;
+    asked = true;
+    navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+  }
+  return {
+    async put(rec) { await req((await store('readwrite')).put(rec)); keepData(); return rec; },
+    async get(id) { return req((await store('readonly')).get(id)); },
+    async list(owner) { return req((await store('readonly')).index('owner').getAll(owner)); },
+    async remove(id) { return req((await store('readwrite')).delete(id)); },
+  };
+})();
+const libOwner = () => (userEmail || '').toLowerCase();
+const recToFile = rec => new File([rec.blob], rec.name, { type: rec.type || rec.blob.type || '' });
+
+async function saveToLibrary(file, viewOnly) {
+  if (!libOwner()) return null;
+  const rec = { id: makeSessionId(), owner: libOwner(), name: file.name, type: file.type || '', size: file.size,
+                kind: fileType(file.name), viewOnly: !!viewOnly, addedAt: Date.now(), blob: file };
+  try { await FileStore.put(rec); return rec.id; }
+  catch (e) {
+    notice(`${file.name} is attached, but it could not be kept in Files (${e && e.name === 'QuotaExceededError' ? 'browser storage is full' : 'browser storage is not available'}).`);
+    return null;
+  }
+}
+// Which Files entries went with a question during this visit: {id: [chat, ...]} (null stands for the chat on screen).
+// (Chats with an attached file are not kept by the server, so only this visit's chats can be asked.)
+function fileUse() {
+  const use = {};
+  const add = (id, chat) => { if (!id) return; use[id] = use[id] || []; if (!use[id].includes(chat)) use[id].push(chat); };
+  visitChats.forEach(c => (c.messages || []).forEach(m => (m.fileRefs || []).forEach(r => add(r.id, c))));
+  messages.forEach(m => (m.fileRefs || []).forEach(r => add(r.id, null)));
+  return use;
+}
+// An attachment removed (or refused) before it went with any question is not kept in Files
+function forgetUnsaved(entry) {
+  if (!entry || !entry.libId || entry.fromLibrary || fileUse()[entry.libId]) return;
+  const id = entry.libId; entry.libId = null;
+  FileStore.remove(id).catch(() => {});
+}
+// Open a file a chat refers to: from this visit's attachments, else from Files
+async function openFileRef(ref, opts) {
+  const live = docs.find(d => d.file && (ref.id ? d.libId === ref.id : d.name === ref.name));
+  if (live) return openViewer({ kind: 'file', file: live.file }, opts);
+  let rec = null;
+  try {
+    if (ref.id) rec = await FileStore.get(ref.id);
+    else rec = (await FileStore.list(libOwner())).filter(r => r.name === ref.name).sort((a, b) => b.addedAt - a.addedAt)[0];
+  } catch (e) {}
+  if (rec && rec.owner === libOwner()) openViewer({ kind: 'file', file: recToFile(rec) }, opts);
+  else notice(`${ref.name} is no longer in Files.`);
+}
+
+// Code blocks and tables in a chat's answers ("Made by fauji.ai")
+function chatOutputs(msgs) {
+  const out = [];
+  const plain = x => String(x || '').replace(/\*\*|__|`/g, '').trim();
+  msgs.forEach((m, i) => {
+    if (m.role !== 'assistant' || !m.content) return;
+    let tokens; try { tokens = marked.lexer(m.content); } catch (e) { return; }
+    const walk = list => (list || []).forEach(t => {
+      if (t.type === 'code') {
+        const lang = String(t.lang || '').trim().split(/\s+/)[0];
+        out.push({ kind: 'code', lang, code: t.text, msgIndex: i, title: (lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet' });
+      } else if (t.type === 'table') {
+        const rows = [t.header.map(c => plain(c.text)), ...t.rows.map(r => r.map(c => plain(c.text)))];
+        out.push({ kind: 'table', html: mdToSafeHtml(t.raw), csv: rowsToCsv(rows), rows: rows.length - 1, msgIndex: i,
+                   title: 'Table: ' + rows[0].filter(Boolean).slice(0, 3).join(', ') });
+      } else if (t.type === 'list') walk(t.items);
+      else if (t.tokens && t.type !== 'paragraph' && t.type !== 'heading') walk(t.tokens);
+    });
+    walk(tokens);
+  });
+  return out;
+}
+const outputItem = o => o.kind === 'code' ? { kind: 'code', lang: o.lang, code: o.code, title: o.title } : { kind: 'table', html: o.html, csv: o.csv, title: o.title };
+const outputSub = o => o.kind === 'code' ? `${o.lang || 'code'} · ${o.code.split('\n').length} lines` : `Table · ${o.rows} row${o.rows === 1 ? '' : 's'}`;
+function outputDownload(o) {
+  if (o.kind === 'table') return saveBlob(new Blob([o.csv], { type: 'text/csv' }), 'table.csv');
+  const ext = { python: 'py', javascript: 'js', typescript: 'ts', bash: 'sh', shell: 'sh', json: 'json', html: 'html', css: 'css', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp' }[o.lang] || 'txt';
+  saveBlob(new Blob([o.code], { type: 'text/plain' }), 'snippet.' + ext);
+}
+// Documents fauji.ai searched in a chat, one entry per document with all its excerpts
+function chatSources(msgs) {
+  const map = new Map();
+  msgs.forEach(m => (m.sources || []).forEach(src => {
+    const name = srcName(src);
+    const e = map.get(name) || { name, uploaded: !!src.uploaded, snippets: [] };
+    if (src.snippet && !e.snippets.includes(src.snippet)) e.snippets.push(src.snippet);
+    map.set(name, e);
+  }));
+  return [...map.values()];
+}
+const SKILL_NAMES = { patrol_planning: 'Patrol planner', aircraft: 'Aircraft specifications' };
+const SKILL_SELECT = { patrol_planning: 'patrol_planning', aircraft: 'aircraft_specs' };
+function fmtDate(ts) { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+// ---------------------------------------------------------------- "This chat" panel (right side, like Claude's)
+const chatPanel = document.getElementById('chatPanel'), chatInfoBtn = document.getElementById('chatInfoBtn');
+function openChatPanel() {
+  closeViewer();
+  if (!document.getElementById('sidePanel').hidden) document.getElementById('spClose').click();
+  chatPanel.hidden = false; layoutEl.classList.add('paneling'); chatInfoBtn.setAttribute('aria-pressed', 'true');
+  renderChatPanel();
+}
+function closeChatPanel() {
+  if (chatPanel.hidden) return;
+  chatPanel.hidden = true; layoutEl.classList.remove('paneling'); chatInfoBtn.setAttribute('aria-pressed', 'false');
+}
+chatInfoBtn.onclick = () => (chatPanel.hidden ? openChatPanel() : closeChatPanel());
+document.getElementById('cpClose').onclick = closeChatPanel;
+function refreshChatSide() {      // after the chat or the attachments change
+  chatInfoBtn.hidden = !(messages.length || docs.length);
+  if (!chatPanel.hidden) { if (chatInfoBtn.hidden) closeChatPanel(); else renderChatPanel(); }
+}
+function cpRow(icon, title, sub, onclick) {
+  const b = el('button', 'cp-row'); b.type = 'button'; b.title = title;
+  const m = el('span', 'm'); m.append(el('span', 't', title), el('span', 's', sub));
+  b.append(icon, m); b.onclick = onclick;
+  return b;
+}
+function renderChatPanel() {
+  const body = document.getElementById('cpBody'); body.innerHTML = '';
+  const section = title => { const sct = el('div', 'cp-sec'); sct.appendChild(el('h3', null, title)); body.appendChild(sct); return sct; };
+
+  const outs = chatOutputs(messages);
+  const s1 = section('Outputs');
+  if (!outs.length) s1.appendChild(el('div', 'cp-empty', "Code and tables from fauji.ai's answers in this chat will appear here."));
+  else {
+    const grid = el('div', 'cp-grid');
+    outs.forEach(o => {
+      const card = el('button', 'cp-card'); card.type = 'button'; card.title = o.title;
+      const prev = o.kind === 'code' ? o.code.split('\n').slice(0, 6).join('\n') : o.csv.split('\n').slice(0, 5).map(l => l.split(',').join('   ')).join('\n');
+      const cap = el('div', 'cap'); cap.append(el('span', 't', o.title), el('span', 's', outputSub(o)));
+      card.append(el('div', 'prev', prev), cap);
+      card.onclick = () => openViewer(outputItem(o), { from: 'chat' });
+      grid.appendChild(card);
+    });
+    s1.appendChild(grid);
+  }
+
+  const s2 = section('Uploads');
+  const seen = new Set(), ups = [];
+  messages.forEach(m => (m.fileRefs || (m.files || []).map(name => ({ name }))).forEach(r => {
+    const k = r.id || r.name; if (!seen.has(k)) { seen.add(k); ups.push(Object.assign({}, r, { sent: true })); }
+  }));
+  docs.filter(d => !d.busy).forEach(d => {
+    const k = d.libId || d.name; if (!seen.has(k)) { seen.add(k); ups.push({ id: d.libId, name: d.name, viewOnly: !!d.viewOnly, sent: false }); }
+  });
+  if (!ups.length) s2.appendChild(el('div', 'cp-empty', 'Files you attach with + will appear here.'));
+  ups.forEach(r => s2.appendChild(cpRow(fileIcon(fileType(r.name)), r.name,
+    (r.viewOnly ? 'View only' : 'Read by the AI') + (r.sent ? '' : ' · attached, not asked about yet'), () => openFileRef(r, { from: 'chat' }))));
+
+  const s3 = section('Used in this chat');
+  const srcs = chatSources(messages);
+  const skills = [...new Set(messages.map(m => m.skill).filter(Boolean))];
+  if (!srcs.length && !skills.length) s3.appendChild(el('div', 'cp-empty', 'Documents fauji.ai searched, and Skills it used, will appear here.'));
+  srcs.forEach(d => s3.appendChild(cpRow(fileIcon('src'), d.name,
+    `${d.snippets.length} excerpt${d.snippets.length === 1 ? '' : 's'}` + (d.uploaded ? ' · your document' : ''),
+    () => openViewer({ kind: 'sourceDoc', name: d.name, uploaded: d.uploaded, snippets: d.snippets }, { from: 'chat' }))));
+  skills.forEach(k => {
+    const ic = el('span', 'ficon skill', 'SK');
+    s3.appendChild(cpRow(ic, SKILL_NAMES[k] || k, 'Skill · opens the Skills panel', () => openSkill(k)));
+  });
+}
+function openSkill(k) {
+  closeChatPanel();
+  const sel = document.getElementById('skillSelect'), v = SKILL_SELECT[k];
+  if (v && sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); }
+  if (document.getElementById('sidePanel').hidden) document.getElementById('skillsBtn').click();
+}
+
+// ---------------------------------------------------------------- "Files" page (left sidebar)
+const filesView = document.getElementById('filesView'), filesBtn = document.getElementById('filesBtn');
+let fvTab = 'uploads', fvType = 'all', fvToken = 0;
+let fvOutputs = null;                  // "Made by fauji.ai": read again each time the tab is opened
+const OUTPUT_CHATS = 20;               // ...from this many of your most recent chats
+const UPLOAD_GROUPS = [['all', 'All'], ['pdf', 'PDF'], ['docx', 'Word'], ['sheet', 'Excel & CSV'], ['code', 'Code'], ['image', 'Images'], ['text', 'Text']];
+const OUTPUT_GROUPS = [['all', 'All'], ['code', 'Code'], ['table', 'Tables']];
+const groupOf = kind => (kind === 'excel' || kind === 'csv') ? 'sheet' : (kind === 'txt' || kind === 'md' || kind === 'html') ? 'text' : kind;
+function openFiles() {
+  closeViewer(); closeChatPanel();
+  if (!document.getElementById('sidePanel').hidden) document.getElementById('spClose').click();
+  chatCol.hidden = true; filesView.hidden = false; filesBtn.classList.add('on');
+  closeSidebarOnPhone();
+  fvOutputs = null;
+  renderFiles();
+}
+function closeFiles() {
+  if (filesView.hidden) return;
+  filesView.hidden = true; chatCol.hidden = false; filesBtn.classList.remove('on');
+  closeViewer();
+}
+filesBtn.onclick = () => (filesView.hidden ? openFiles() : closeFiles());
+document.getElementById('fvClose').onclick = closeFiles;
+document.getElementById('fvMenuBtn').onclick = () => app.classList.add('side-open');
+document.querySelectorAll('#filesView .fv-tabs button').forEach(b => b.onclick = () => { fvTab = b.dataset.tab; fvType = 'all'; fvOutputs = null; renderFiles(); });
+document.getElementById('fvSearch').addEventListener('input', () => renderFiles());
+
+function fvAct(icon, label, fn, cls) {
+  const b = el('button', cls || null); b.type = 'button'; b.innerHTML = icon; b.appendChild(document.createTextNode(label));
+  b.onclick = fn; return b;
+}
+function chatLink(container, chat) {
+  container.append(' · in ');
+  const a = el('a', null, chat.title); a.onclick = () => openChat(chat.chat_id); container.appendChild(a);
+}
+// Your most recent chats with their messages, for "Made by fauji.ai": downloaded from the server (4 at a time),
+// except the chat on screen, this visit's own copies, and chats already downloaded that have not changed since
+async function recentChats(token) {
+  const list = sidebarChats().filter(c => !c.pending || c.chat_id === chatId).slice(0, OUTPUT_CHATS);
+  const got = [], failed = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < list.length && token === fvToken) {
+      const c = list[next++];
+      if (c.chat_id === chatId && messages.length) { got.push({ c, msgs: messages }); continue; }
+      if (useVisitCopy(c.chat_id)) { got.push({ c, msgs: visitChats.get(c.chat_id).messages }); continue; }
+      const cached = chatCache.get(c.chat_id);
+      if (cached && cached.updated_at === c.updated_at) { got.push({ c, msgs: cached.messages || [] }); continue; }
+      try {
+        const r = await fetch(historyUrl(c.chat_id)); if (!r.ok) throw new Error(r.status);
+        const d = await r.json(); chatCache.set(c.chat_id, d); got.push({ c, msgs: d.messages || [] });
+      } catch (e) { failed.push(c); }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  got.sort((a, b) => timeOf(b.c) - timeOf(a.c));
+  return { got, failed, total: list.length };
+}
+async function useInNewChat(rec) {
+  closeFiles(); newChat();
+  await uploadFile(recToFile(rec), { libId: rec.id });
+}
+async function renderFiles() {
+  const token = ++fvToken;
+  const listEl = document.getElementById('fvList'), filtersEl = document.getElementById('fvFilters'), footEl = document.getElementById('fvFoot');
+  document.querySelectorAll('#filesView .fv-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === fvTab)));
+  const q = document.getElementById('fvSearch').value.trim().toLowerCase();
+  let items = [], recs = [], failed = false;
+  if (fvTab === 'uploads') {
+    try { recs = libOwner() ? await FileStore.list(libOwner()) : []; } catch (e) { failed = true; }
+    if (token !== fvToken) return;
+    items = recs.sort((a, b) => b.addedAt - a.addedAt).map(r => ({ rec: r, group: groupOf(r.kind), name: r.name }));
+  } else {
+    if (!fvOutputs) {
+      filtersEl.innerHTML = ''; footEl.innerHTML = ''; listEl.innerHTML = '';
+      listEl.appendChild(el('div', 'fv-empty', 'Looking for code and tables in your recent chats…'));
+      const res = await recentChats(token);
+      if (token !== fvToken) return;
+      fvOutputs = res;
+    }
+    fvOutputs.got.forEach(({ c, msgs }) => chatOutputs(msgs).forEach(o => items.push({ out: o, group: o.kind, name: o.title, chat: c })));
+  }
+  // type filters, with counts
+  const groups = fvTab === 'uploads' ? UPLOAD_GROUPS : OUTPUT_GROUPS;
+  filtersEl.innerHTML = '';
+  groups.forEach(([g, label]) => {
+    const n = g === 'all' ? items.length : items.filter(i => i.group === g).length;
+    if (g !== 'all' && !n) return;
+    const b = el('button', null, `${label} ${n}`); b.type = 'button'; b.setAttribute('aria-pressed', String(fvType === g));
+    b.onclick = () => { fvType = g; renderFiles(); };
+    filtersEl.appendChild(b);
+  });
+  const shown = items.filter(i => (fvType === 'all' || i.group === fvType) &&
+    (!q || (i.name + ' ' + (i.chat ? i.chat.title : '')).toLowerCase().includes(q)));
+  listEl.innerHTML = '';
+  if (failed) listEl.appendChild(el('div', 'fv-empty', 'Files are not available in this browser (for example in a private window).'));
+  else if (!items.length) listEl.appendChild(el('div', 'fv-empty', fvTab === 'uploads'
+    ? 'No files yet. Every file you attach in a chat is kept here until you delete it.'
+    : "Nothing yet. Code and tables from fauji.ai's answers in your recent chats appear here."));
+  else if (!shown.length) listEl.appendChild(el('div', 'fv-empty', 'No matching files.'));
+  shown.forEach(it => {
+    const row = el('div', 'fv-row'), m = el('div', 'm'), acts = el('div', 'acts');
+    if (it.rec) {
+      const r = it.rec;
+      const open = () => openViewer({ kind: 'file', file: recToFile(r) });
+      const t = el('button', 't', r.name); t.type = 'button'; t.title = 'Open ' + r.name; t.onclick = open;
+      const sub = el('div', 's', `${fmtSize(r.size)} · added ${fmtDate(r.addedAt)}` + (r.viewOnly ? ' · view only' : ''));
+      m.append(t, sub);
+      const del = fvAct(ICON.trashSm, 'Delete', async () => {
+        if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.lastChild.textContent = 'Click to confirm'; return; }
+        try { await FileStore.remove(r.id); } catch (e) {}
+        docs.forEach(d => { if (d.libId === r.id) d.libId = null; });
+        renderFiles(); refreshChatSide();
+      }, 'danger');
+      acts.append(fvAct(ICON.open, 'Open', open), fvAct(ICON.dlSm, 'Download', () => saveBlob(r.blob, r.name)),
+                  fvAct(ICON.chat, 'Use in a new chat', () => useInNewChat(r)), del);
+      row.append(fileIcon(r.kind), m, acts);
+    } else {
+      const o = it.out;
+      const open = () => openViewer(outputItem(o));
+      const t = el('button', 't', o.title); t.type = 'button'; t.onclick = open;
+      const sub = el('div', 's', outputSub(o)); chatLink(sub, it.chat);
+      m.append(t, sub);
+      const copyB = fvAct(ICON.copySm, 'Copy', async () => { if (await copyText(o.kind === 'code' ? o.code : o.csv)) { copyB.lastChild.textContent = 'Copied'; setTimeout(() => copyB.lastChild.textContent = 'Copy', 1500); } });
+      acts.append(fvAct(ICON.open, 'Open', open), copyB, fvAct(ICON.dlSm, 'Download', () => outputDownload(o)));
+      row.append(fileIcon(o.kind === 'code' ? 'code' : 'table'), m, acts);
+    }
+    listEl.appendChild(row);
+  });
+  // footer
+  footEl.innerHTML = '';
+  if (fvTab === 'outputs') {
+    const n = fvOutputs.total, bad = fvOutputs.failed.length;
+    let info = n ? `From your ${n === 1 ? 'most recent chat' : n + ' most recent chats'}. Deleting a chat removes its code and tables from here.` : '';
+    if (bad) info += ` ${bad} chat${bad === 1 ? '' : 's'} could not be read (history unavailable): open the tab again to retry.`;
+    else if (historyState === 'failed') info += ' History unavailable: only the chats of this visit are included.';
+    if (info) footEl.appendChild(el('span', null, info.trim()));
+    return;
+  }
+  if (failed) return;
+  let info = 'Files are kept in this browser, on this computer, until you delete them.';
+  try { if (navigator.storage && navigator.storage.persisted && !(await navigator.storage.persisted())) info += ' If the computer runs very low on disk space, the browser may remove them.'; } catch (e) {}
+  if (token !== fvToken) return;
+  if (recs.length) info += ` ${recs.length} file${recs.length === 1 ? '' : 's'}, ${fmtSize(recs.reduce((a, r) => a + (r.size || 0), 0))}.`;
+  footEl.appendChild(el('span', null, info));
+  if (recs.length) {
+    const all = el('button', null, 'Delete all my files'); all.type = 'button';
+    all.onclick = async () => {
+      if (all.dataset.armed !== '1') { all.dataset.armed = '1'; all.textContent = 'Click again to delete all files'; return; }
+      for (const r of recs) { try { await FileStore.remove(r.id); } catch (e) {} }
+      docs.forEach(d => { d.libId = null; });
+      renderFiles(); refreshChatSide();
+    };
+    footEl.appendChild(all);
+  }
+}
+
+// ---------------------------------------------------------------- right-side viewer (sources, files, code, tables)
+// Items: {kind:'source', source, n} | {kind:'file', file} | {kind:'code', code, lang, title} | {kind:'table', html, csv, title}
+// Only one right panel at a time: opening the viewer closes the Skills panel, and the other way round.
+const layoutEl = document.getElementById('layout');
+const viewPanel = document.getElementById('viewPanel'), viewDivider = document.getElementById('viewDivider');
+let viewItems = [], viewActive = -1, viewUrl = null;
+
+function itemKey(it) {
+  if (it.kind === 'sourceDoc') return 'srcdoc:' + it.name;
+  if (it.kind === 'source') return 'src:' + (it.source.doc_id || '') + ':' + (it.source.snippet || '').slice(0, 80);
+  if (it.kind === 'file') return 'file:' + it.file.name + ':' + it.file.size;
+  return it.kind + ':' + (it.code || it.csv || '').slice(0, 200);
+}
+function itemTitle(it) {
+  if (it.kind === 'sourceDoc') return it.name;
+  if (it.kind === 'source') return srcName(it.source);
+  if (it.kind === 'file') return it.file.name;
+  return it.title;
+}
+function itemIcon(it) {
+  return it.kind === 'source' || it.kind === 'sourceDoc' ? 'src' : it.kind === 'file' ? fileType(it.file.name) : it.kind;
+}
+let viewBack = false;                     // opened from "This chat": the viewer shows a back arrow
+function openViewer(item, opts) {
+  closeChatPanel();
+  viewBack = !!(opts && opts.from === 'chat');
+  document.getElementById('vBack').classList.toggle('on', viewBack);
+  const key = itemKey(item);
+  let i = viewItems.findIndex(x => itemKey(x) === key);
+  if (i < 0) { viewItems.push(item); i = viewItems.length - 1; }
+  viewActive = i;
+  if (!document.getElementById('sidePanel').hidden) document.getElementById('spClose').click();
+  viewPanel.hidden = false; viewDivider.hidden = false; layoutEl.classList.add('viewing');
+  let w = null; try { w = parseInt(localStorage.getItem('fauji.viewWidth'), 10); } catch (e) {}
+  setViewWidth(w || Math.round(window.innerWidth * 0.42));
+  renderViewer();
+}
+function closeViewer() {
+  viewPanel.hidden = true; viewDivider.hidden = true; layoutEl.classList.remove('viewing');
+  viewItems = []; viewActive = -1; renderToken++;
+  viewBack = false; document.getElementById('vBack').classList.remove('on');
+  if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = null; }
+  if (currentPdf) { try { currentPdf.io.disconnect(); currentPdf.doc.destroy(); } catch (e) {} currentPdf = null; }
+}
+document.getElementById('vClose').onclick = () => {
+  if (viewItems.length > 1) { viewItems.splice(viewActive, 1); viewActive = Math.max(0, viewActive - 1); renderViewer(); }
+  else closeViewer();
+};
+document.getElementById('skillsBtn').addEventListener('click', () => { if (!viewPanel.hidden) closeViewer(); closeChatPanel(); });
+document.getElementById('vBack').onclick = () => { closeViewer(); openChatPanel(); };
+
+function setViewWidth(w) {
+  const max = Math.max(320, window.innerWidth - (app.classList.contains('side-collapsed') ? 56 : 272) - 320);
+  w = Math.min(max, Math.max(320, w));
+  viewPanel.style.setProperty('--vw', w + 'px');
+}
+viewDivider.addEventListener('pointerdown', e => { viewDivider.setPointerCapture(e.pointerId); viewDivider.classList.add('drag'); layoutEl.classList.add('dragging'); });
+viewDivider.addEventListener('pointermove', e => { if (viewDivider.hasPointerCapture(e.pointerId)) setViewWidth(window.innerWidth - e.clientX); });
+const endViewDrag = e => {
+  if (!viewDivider.hasPointerCapture(e.pointerId)) return;
+  viewDivider.releasePointerCapture(e.pointerId); viewDivider.classList.remove('drag'); layoutEl.classList.remove('dragging');
+  try { localStorage.setItem('fauji.viewWidth', String(parseInt(viewPanel.style.getPropertyValue('--vw'), 10))); } catch (err) {}
+};
+viewDivider.addEventListener('pointerup', endViewDrag);
+viewDivider.addEventListener('pointercancel', endViewDrag);
+
+const KIND_LABEL = { pdf: 'PDF', docx: 'Word document', txt: 'Text', excel: 'Excel workbook', csv: 'CSV table', code: 'Code', md: 'Markdown',
+                     html: 'Web page', image: 'Image', other: 'File' };
+function fmtSize(n) { return n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+let renderToken = 0, currentPdf = null;
+
+function renderViewer() {
+  const it = viewItems[viewActive];
+  if (!it) return closeViewer();
+  const token = ++renderToken;                     // async viewers check this, so a slow file never lands in a newer tab
+  if (currentPdf) { try { currentPdf.io.disconnect(); currentPdf.doc.destroy(); } catch (e) {} currentPdf = null; }
+  // tabs (shown when more than one item is open)
+  const tabs = document.getElementById('vTabs'); tabs.innerHTML = '';
+  if (viewItems.length > 1) viewItems.forEach((x, i) => {
+    const tab = el('div', 'vtab' + (i === viewActive ? ' on' : ''));
+    const t = el('span', 't', itemTitle(x));
+    const c = el('button', null, '×'); c.title = 'Close tab';
+    c.onclick = (e) => { e.stopPropagation(); viewItems.splice(i, 1); if (viewActive >= i) viewActive = Math.max(0, viewActive - 1); viewItems.length ? renderViewer() : closeViewer(); };
+    tab.append(fileIcon(itemIcon(x), true), t, c);
+    tab.onclick = () => { viewActive = i; renderViewer(); };
+    tabs.appendChild(tab);
+  });
+  // header
+  document.getElementById('vIcon').replaceChildren(fileIcon(itemIcon(it)));
+  document.getElementById('vTitle').textContent = itemTitle(it);
+  const sub = document.getElementById('vSub');
+  const copyB = document.getElementById('vCopy'), dlB = document.getElementById('vDownload');
+  const toggle = document.getElementById('vToggle'); toggle.hidden = true;
+  const setCopy = (text) => {
+    copyB.style.display = text != null ? '' : 'none';
+    copyB.onclick = text != null ? async () => flash(copyB, await copyText(text)) : null;
+  };
+  setCopy(null);
+  let download = null;
+  const body = document.getElementById('vBody'); body.innerHTML = ''; body.scrollTop = 0;
+  if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = null; }
+
+  if (it.kind === 'source') {
+    const s = it.source;
+    sub.textContent = `Source ${it.n}` + (s.uploaded ? ' · from your attached document' : ' · doctrine library');
+    const note = el('div', 'v-note', 'The server sends only this excerpt. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).');
+    body.append(el('div', 'v-label', 'Excerpt used for this answer'), el('div', 'v-text', (s.snippet || '') + ' …'), note);
+    setCopy(s.snippet || '');
+  } else if (it.kind === 'sourceDoc') {
+    sub.textContent = `${it.snippets.length} excerpt${it.snippets.length === 1 ? '' : 's'} used in this chat` + (it.uploaded ? ' · your attached document' : ' · doctrine library');
+    it.snippets.forEach((sn, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}`), el('div', 'v-text', sn + ' …')));
+    body.append(el('div', 'v-note', 'The server sends only these excerpts. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).'));
+    setCopy(it.snippets.join('\n\n'));
+  } else if (it.kind === 'code') {
+    sub.textContent = (it.lang || 'code') + ' · ' + it.code.split('\n').length + ' lines';
+    showCode(body, it.code, it.lang);
+    setCopy(it.code);
+    const ext = { python: 'py', javascript: 'js', typescript: 'ts', bash: 'sh', shell: 'sh', json: 'json', html: 'html', css: 'css', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp' }[it.lang] || 'txt';
+    download = { name: 'snippet.' + ext, blob: new Blob([it.code], { type: 'text/plain' }) };
+  } else if (it.kind === 'table') {
+    sub.textContent = 'Table · ' + (it.csv.split('\n').length - 1) + ' rows';
+    const wrap = el('div', 'v-table');
+    wrap.innerHTML = DOMPurify.sanitize(it.html);
+    body.appendChild(wrap);
+    setCopy(it.csv);
+    download = { name: 'table.csv', blob: new Blob([it.csv], { type: 'text/csv' }) };
+  } else if (it.kind === 'file') {
+    const f = it.file, type = fileType(f.name);
+    sub.textContent = (KIND_LABEL[type] || 'File') + ' · ' + fmtSize(f.size) + ' · attached by you';
+    download = { name: f.name, blob: f };
+    if (type === 'pdf') {
+      if (usePdfJs()) showPdfJs(f, body, token);
+      else {
+        viewUrl = URL.createObjectURL(new Blob([f], { type: 'application/pdf' }));
+        const fr = el('iframe'); fr.title = f.name; fr.src = viewUrl; body.appendChild(fr);
+      }
+    } else if (type === 'docx') {
+      const doc = el('div', 'v-doc', 'Opening document…'); body.appendChild(doc);
+      showDocx(f, doc);
+    } else if (type === 'excel' || type === 'csv') {
+      showSheet(f, type, body, token, setCopy);
+    } else if (type === 'image') {
+      viewUrl = URL.createObjectURL(f);
+      const box = el('div', 'v-image'); const img = el('img'); img.alt = f.name; img.src = viewUrl;
+      box.appendChild(img); body.appendChild(box);
+    } else if (type === 'txt' || type === 'code' || type === 'md' || type === 'html') {
+      const holder = el('div', 'v-text', 'Loading…'); body.appendChild(holder);
+      f.text().then(text => {
+        if (token !== renderToken) return;
+        setCopy(text);
+        if (type === 'md' || type === 'html') {
+          toggle.hidden = false;
+          const draw = () => {
+            const view = it.view || 'preview';
+            toggle.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+            body.innerHTML = '';
+            if (view === 'code') showCode(body, text, type === 'md' ? 'markdown' : 'xml');
+            else if (type === 'md') { const d = el('div', 'v-doc'); d.innerHTML = mdToSafeHtml(text); body.appendChild(d); }
+            else { const fr = el('iframe', 'v-preview-frame'); fr.title = f.name; fr.setAttribute('sandbox', ''); fr.srcdoc = text; body.appendChild(fr); }
+          };
+          toggle.querySelectorAll('button').forEach(b => b.onclick = () => { it.view = b.dataset.view; draw(); });
+          draw();
+        } else if (type === 'code') {
+          body.innerHTML = ''; showCode(body, text, CODE_LANGS[extOf(f.name)] || '');
+        } else {
+          holder.textContent = text; holder.style.fontFamily = 'var(--mono)'; holder.style.fontSize = '13.5px';
+        }
+      }).catch(() => { if (token === renderToken) holder.textContent = 'This file could not be read.'; });
+    } else {
+      body.appendChild(el('div', 'v-empty', 'This file cannot be shown here. Use Download to open it.'));
+    }
+  }
+  dlB.style.display = download ? '' : 'none';
+  dlB.onclick = () => { if (download) saveBlob(download.blob, download.name); };
+}
+function flash(btn, ok) { if (!ok) return; btn.innerHTML = ICON.check; setTimeout(() => btn.innerHTML = ICON.copy, 1400); }
+
+// Code with line numbers; colours from highlight.js (skipped for very large files, which stay fast as plain text)
+function showCode(body, text, lang) {
+  const lines = text.replace(/\n$/, '').split('\n');
+  const wrap = el('div', 'v-code');
+  const ln = el('div', 'ln', lines.map((_, i) => i + 1).join('\n')); ln.style.whiteSpace = 'pre';
+  const pre = el('pre'); const code = el('code', null, lines.join('\n'));
+  pre.appendChild(code); wrap.append(ln, pre); body.appendChild(wrap);
+  if (text.length < 300000) highlightLater(code, lang && lang !== 'plaintext' ? lang : '');
+}
+
+// Spreadsheets: every sheet as a grid (column letters, row numbers), sheet tabs at the bottom
+const SHEET_ROW_LIMIT = 2000;
+function colName(i) { let s = ''; for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; }
+async function showSheet(file, type, body, token, setCopy) {
+  const box = el('div', 'v-sheet'); box.appendChild(el('div', 'v-empty', 'Reading spreadsheet…')); body.appendChild(box);
+  let sheets;
+  try {
+    if (type === 'excel') sheets = await readWorkbook(file);
+    else {
+      await loadOnce('papa', 'vendor/papaparse-5.7.1.min.js');
+      const parsed = Papa.parse(await file.text(), { skipEmptyLines: 'greedy', delimiter: extOf(file.name) === 'tsv' ? '\t' : '' });
+      sheets = [{ sheet: file.name, data: parsed.data }];
+    }
+  } catch (e) {
+    if (token === renderToken) box.replaceChildren(el('div', 'v-empty', 'This spreadsheet could not be read here. Use Download to open it.'));
+    return;
+  }
+  if (token !== renderToken) return;
+  let active = 0;
+  const draw = () => {
+    const data = sheets[active].data || [];
+    let cols = 0; for (const r of data) if (r.length > cols) cols = r.length;
+    const shown = data.slice(0, SHEET_ROW_LIMIT);
+    const table = el('table'), thead = el('thead'), hr = el('tr'), tbody = el('tbody');
+    hr.appendChild(el('th', 'rn'));
+    for (let c = 0; c < cols; c++) hr.appendChild(el('th', null, colName(c)));
+    thead.appendChild(hr);
+    shown.forEach((r, i) => {
+      const tr = el('tr'); tr.appendChild(el('td', 'rn', String(i + 1)));
+      for (let c = 0; c < cols; c++) {
+        const v = r[c]; const td = el('td', typeof v === 'number' ? 'num' : null, cellText(v));
+        if (td.textContent.length > 40) td.title = td.textContent;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    });
+    table.append(thead, tbody);
+    const grid = el('div', 'grid'); grid.appendChild(table);
+    if (data.length > SHEET_ROW_LIMIT) grid.appendChild(el('div', 'more-rows', `Showing the first ${SHEET_ROW_LIMIT} of ${data.length} rows. Use Download to see them all.`));
+    if (!data.length) grid.appendChild(el('div', 'more-rows', 'This sheet is empty.'));
+    const parts = [grid];
+    if (sheets.length > 1) {
+      const tabs = el('div', 'tabs');
+      sheets.forEach((s, i) => { const b = el('button', null, s.sheet); b.type = 'button'; b.setAttribute('aria-pressed', String(i === active)); b.onclick = () => { active = i; draw(); }; tabs.appendChild(b); });
+      parts.push(tabs);
+    }
+    box.replaceChildren(...parts);
+    document.getElementById('vSub').textContent = `${KIND_LABEL[type]} · ${sheets.length > 1 ? sheets.length + ' sheets · ' : ''}${data.length} rows · ${fmtSize(file.size)}`;
+    setCopy(rowsToCsv(data));
+  };
+  draw();
+}
+
+// PDFs: the browser's own viewer on computers; PDF.js on phones and tablets, which cannot show a PDF inside a page
+function usePdfJs() {
+  return navigator.pdfViewerEnabled === false || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+}
+let pdfjsLoading = null;
+function loadPdfJs() {
+  if (!pdfjsLoading) pdfjsLoading = import(new URL('vendor/pdfjs/pdf-6.5.438.min.js', location.href).href).then(m => {
+    m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker-6.5.438.min.js', location.href).href;
+    return m;
+  }).catch(e => { pdfjsLoading = null; throw e; });
+  return pdfjsLoading;
+}
+async function showPdfJs(file, body, token) {
+  const box = el('div', 'v-pdf'); box.appendChild(el('div', 'v-empty', 'Opening PDF…')); body.appendChild(box);
+  try {
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    if (token !== renderToken) { doc.destroy(); return; }
+    const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+    box.replaceChildren();
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting && !en.target.dataset.done) { en.target.dataset.done = '1'; drawPdfPage(doc, en.target).catch(() => {}); }
+    }), { root: box, rootMargin: '800px 0px' });
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = el('div', 'pg'); pg.dataset.n = n; pg.style.aspectRatio = `${first.width} / ${first.height}`;
+      pg.appendChild(el('span', 'pgno', `${n} / ${doc.numPages}`));
+      box.appendChild(pg); io.observe(pg);
+    }
+    currentPdf = { doc, io };
+    document.getElementById('vSub').textContent = `PDF · ${doc.numPages} page${doc.numPages === 1 ? '' : 's'} · ${fmtSize(file.size)} · attached by you`;
+  } catch (e) {
+    if (token !== renderToken) return;
+    box.replaceChildren(el('div', 'v-empty', 'This PDF could not be shown here. Use Download to open it.'));
+  }
+}
+async function drawPdfPage(doc, holder) {
+  const page = await doc.getPage(+holder.dataset.n);
+  const base = page.getViewport({ scale: 1 });
+  holder.style.aspectRatio = `${base.width} / ${base.height}`;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vp = page.getViewport({ scale: (holder.clientWidth || 600) / base.width * dpr });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+  holder.prepend(canvas);
+  await page.render({ canvasContext: canvas.getContext('2d'), canvas, viewport: vp }).promise;
+}
+
+// Word files are turned into HTML in the browser (mammoth.js, loaded only when needed), then cleaned
+async function showDocx(file, elx) {
+  try {
+    await loadOnce('mammoth', 'vendor/mammoth-1.13.0.browser.min.js');
+    const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    elx.innerHTML = DOMPurify.sanitize(result.value);
+  } catch (e) { elx.textContent = 'This Word file could not be shown here. Use Download to open it.'; }
+}
+
+// ---------------------------------------------------------------- Skills panel look
+// The skill pages (skills/*.html) are shown in iframes from this same site. Their colours come from CSS variables,
+// so this page adds a small stylesheet to them and sets their data-theme, giving them the new look and dark mode
+// without changing the skill files themselves (chatbot.html keeps showing them as before).
+const SKILL_LOOK_CSS = `
+:root, :root[data-theme="light"] { color-scheme: light;
+  --bg:#faf9f5; --surface:#ffffff; --raised:#f5f4ef; --sunken:#efede6;
+  --ink:#1f1e1d; --ink2:#5f5e5a; --ink-2:#5f5e5a; --ink3:#8a8880; --ink-3:#8a8880;
+  --rule:#e3e1d9; --rule-soft:#eeece5;
+  --accent:#1a5c3f; --accent-ink:#ffffff; --accent-soft:#e8f1ec;
+  --shadow:0 1px 2px rgba(31,30,29,.04),0 4px 14px rgba(31,30,29,.04); }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg:#262624; --surface:#30302e; --raised:#3a3936; --sunken:#1f1e1d;
+  --ink:#f5f4ee; --ink2:#b8b5ab; --ink-2:#b8b5ab; --ink3:#8f8c83; --ink-3:#8f8c83;
+  --rule:#4a4945; --rule-soft:#3a3936;
+  --accent:#4fb07f; --accent-ink:#0f1f17; --accent-soft:rgba(79,176,127,.16);
+  --ok:#5fbe98; --warn:#d9a441; --warn-soft:#2b2314; --err:#e58072; --err-soft:#2e1917;
+  --shadow:none; }
+body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.card, .tile, .panel, #boot { border-radius: 12px; }
+input, select { border-radius: 9px; }
+button { border-radius: 9px; }
+button.primary { font-weight: 600; }
+.lead, header p { color: var(--ink2, var(--ink-2)); }
+`;
+function styleFrame(frame) {
+  try {
+    const doc = frame.contentDocument;
+    if (!doc || !doc.documentElement || !doc.head) return;
+    doc.documentElement.setAttribute('data-theme', isDark() ? 'dark' : 'light');
+    let st = doc.getElementById('fauji-new-look');
+    if (!st) { st = doc.createElement('style'); st.id = 'fauji-new-look'; doc.head.appendChild(st); }
+    st.textContent = SKILL_LOOK_CSS;
+    frame.contentWindow.dispatchEvent(new Event('resize'));      // the timetable redraws its chart with the new colours
+  } catch (e) { /* a page from another site: leave it as it is */ }
+}
+function styleSkillFrames() { ['formFrame', 'resultFrame'].forEach(id => { const f = document.getElementById(id); if (f) styleFrame(f); }); }
+['formFrame', 'resultFrame'].forEach(id => { const f = document.getElementById(id); if (f) f.addEventListener('load', () => styleFrame(f)); });
+
+// ---------------------------------------------------------------- demo mode (?mock=1): a fake server, nothing leaves the page
+// The fake server keeps the demo's chats in this browser (demo mode only), the way the real server keeps yours.
+const DEMO_DB = 'fauji.demoHistory';
+function demoDb() { try { return JSON.parse(localStorage.getItem(DEMO_DB) || '{}') || {}; } catch (e) { return {}; } }
+function demoSave(db) { try { localStorage.setItem(DEMO_DB, JSON.stringify(db)); } catch (e) {} }
+function demoKeep(body, answer) {        // what the real server does with each answer
+  if (!body.chat_id || (body.doc_ids && body.doc_ids.length)) return;     // chats with an attached file are not kept
+  const db = demoDb(), now = new Date().toISOString();
+  const first = body.messages.find(m => m.role === 'user');
+  const chat = db[body.chat_id] || { chat_id: body.chat_id, title: ((first && first.content) || 'New chat').replace(/\s+/g, ' ').slice(0, 60), created_at: now, messages: [] };
+  // the conversation the page sent (earlier answers keep their votes and sources), then the new answer: a regenerated
+  // answer replaces the old one
+  const kept = body.messages.map((m, i) => { const o = chat.messages[i]; return o && o.role === m.role && o.content === m.content ? o : { role: m.role, content: m.content }; });
+  chat.messages = kept.concat([answer]); chat.updated_at = now;
+  db[body.chat_id] = chat; demoSave(db);
+}
+function mockHistory(path, init, json) {
+  const db = demoDb(), method = (init && init.method) || 'GET';
+  const id = decodeURIComponent(path.replace(/^.*\/history\/?/, ''));
+  const info = c => ({ chat_id: c.chat_id, title: c.title, created_at: c.created_at, updated_at: c.updated_at });
+  if (!id && method === 'GET') return json({ chats: Object.values(db).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || '')).slice(0, 200).map(info) });
+  if (!id && method === 'DELETE') { const n = Object.keys(db).length; demoSave({}); return json({ status: 'ok', deleted: n }); }
+  if (!db[id]) return json({ detail: 'Chat not found' }, 404);
+  if (method === 'GET') return json(db[id]);
+  if (method === 'PATCH') {
+    const t = String((JSON.parse(init.body || '{}').title) || '').trim();
+    if (!t) return json({ detail: 'Empty title' }, 400);
+    db[id].title = t.slice(0, 200); demoSave(db); return json({ status: 'ok', title: db[id].title });
+  }
+  if (method === 'DELETE') { delete db[id]; demoSave(db); return json({ status: 'ok' }); }
+  return json({ detail: 'Not allowed' }, 405);
+}
+function mockServer(url, init) {
+  const path = new URL(url).pathname;
+  const json = (obj, code = 200) => Promise.resolve(new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json' } }));
+  if (path.includes('/history')) return mockHistory(path, init, json);
+  if (path.endsWith('/chat')) {
+    const body = JSON.parse(init.body);
+    const turnId = 'demo-' + Math.random().toString(36).slice(2, 10);
+    const skill = body.plan_context ? 'patrol_planning' : (body.aircraft_ids ? 'aircraft' : null);
+    const q = body.messages[body.messages.length - 1].content;
+    const earlier = body.messages.filter(m => m.role === 'user').length - 1;
+    const answer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
+                            : '*Demo answer: the real server is not connected in demo mode.*\n\n') +
+      `You asked: **${q.replace(/[*_`]/g, '')}**\n\nA joint doctrine sets out how the services plan and fight together. Key points:\n\n` +
+      `1. **Integration** of land, sea, air, cyber and space.\n2. **Decentralised mission command** for faster decisions.\n3. **Self-reliance** in critical technology.\n\n` +
+      `| Domain | Lead service | Example |\n|---|---|---|\n| Land | Army | Manoeuvre |\n| Air | Air Force | Air defence |\n| Sea | Navy | Sea control |\n\n` +
+      '```python\n# demo code block: opens in the side panel with "Open"\ndef coverage(hours, period=24):\n    return round(hours / period, 3)\n\nprint(coverage(15))\n```\n';
+    const sources = [
+      { doc_id: 'demo_joint_doctrine_mdo', snippet: 'DEMO EXCERPT. A joint doctrine for multi-domain operations sets out how the services integrate effects across land, sea, air, cyber and space.' },
+      { doc_id: 'demo_usi_journal', snippet: 'DEMO EXCERPT. Decentralised mission command allows commanders at each level to act on intent without waiting for orders.' },
+    ];
+    // attached files: the demo shows one of them as a source from "your document"
+    (body.doc_ids || []).slice(0, 1).forEach(id => {
+      const up = (window.__mockUploads || {})[id] || {};
+      sources.unshift({ doc_id: up.name || id, uploaded: true, snippet: 'DEMO EXCERPT from your attached file: ' + (up.preview || '').slice(0, 220) });
+    });
+    const enc = new TextEncoder();
+    const words = answer.split(/(\s+)/);
+    const signal = init.signal;
+    const keep = (content, truncated) => demoKeep(body, { role: 'assistant', content, turn_id: turnId, truncated, vote: null, skill, sources });
+    const stream = new ReadableStream({
+      async start(ctrl) {
+        ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, sources }) + '\n'));
+        await new Promise(r => setTimeout(r, 500));
+        let sent = '';
+        for (let i = 0; i < words.length; i += 3) {
+          if (signal && signal.aborted) { if (sent) keep(sent, true); ctrl.error(new DOMException('Aborted', 'AbortError')); return; }
+          const chunk = words.slice(i, i + 3).join(''); sent += chunk;
+          ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, chunk }) + '\n'));
+          await new Promise(r => setTimeout(r, 25));
+        }
+        keep(answer, false);
+        ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, done: true }) + '\n'));
+        ctrl.close();
+      }
+    });
+    return Promise.resolve(new Response(stream, { status: 200 }));
+  }
+  if (path.endsWith('/upload')) {
+    const name = new URL(url).searchParams.get('filename') || 'file';
+    const id = 'demo_' + Math.random().toString(36).slice(2, 8);
+    window.__mockUploads = window.__mockUploads || {};
+    window.__mockUploads[id] = { name };
+    // read a little of the uploaded text so the demo source looks real (PDF/DOCX are binary: just name them)
+    const isText = /\.txt$/i.test(name);
+    return (isText ? init.body.slice(0, 600).text() : Promise.resolve('(document contents)')).then(t => {
+      window.__mockUploads[id].preview = t.replace(/\s+/g, ' ');
+      return new Response(JSON.stringify({ doc_id: id, pages: isText ? null : 3, mode: 'whole' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+  }
+  if (path.includes('/skills/route')) return json({ skill: 'none' });
+  if (path.endsWith('/feedback')) {        // the vote is kept with the answer, as the real server does
+    const b = JSON.parse(init.body || '{}'), db = demoDb();
+    Object.values(db).forEach(c => c.messages.forEach(m => { if (m.turn_id && m.turn_id === b.turn_id) m.vote = b.vote; }));
+    demoSave(db);
+    return json({ ok: true });
+  }
+  if (path.includes('/feedback') || init && init.method === 'DELETE') return json({ ok: true });
+  return json({ detail: 'Not available in demo mode.' }, 503);
+}
+if (MOCK) document.title = 'fauji.ai (demo mode)';
+if (LOCAL) { document.title = 'fauji.ai (this computer)'; document.getElementById('signinLocal').hidden = false; document.getElementById('signinOrigin').textContent = location.origin; }
+// say which mode is on, next to the Send button, and hide Sign out where there is no Google sign-in
+document.querySelector('#inputRow .model').textContent = MOCK ? 'Demo mode: fake answers' : 'fauji.ai';
+if (MOCK) document.querySelector('#inputRow .model').style.color = '#b45309';
+if (MOCK) document.getElementById('signOutBtn').hidden = true;
+document.querySelector('.sb-user small').textContent = MOCK ? 'Demo mode' : LOCAL ? 'Via this computer' : 'Signed in with Google';
+
+setGreeting();
+applyTheme();
+updateUserUi();
+syncInput();
+</script>
+<script src="skills/patrol_plan_text.js"></script>
+<script src="skills/skills_panel.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    // On this computer (serve.js) the offline worker is not used: it sends this page's own GET requests again without
+    // their headers, so /proxy/ calls (chat history, aircraft list) would lose the sign-in. One left from an earlier
+    // visit is removed, and the page reloads once so that nothing goes through it any more.
+    navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() => {
+      let again = false; try { again = !sessionStorage.getItem('fauji.swGone'); sessionStorage.setItem('fauji.swGone', '1'); } catch (e) {}
+      if (navigator.serviceWorker.controller && again) location.reload();
+    }).catch(() => {});
+  } else {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+}
+</script>
+
+</body>
+</html>
