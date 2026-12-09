@@ -1,0 +1,67 @@
+/* Range map skill: the map page (body.rm) and the Inputs page (body.rf). Colours follow patrol_style.css. */
+
+/* ---------------- map page ---------------- */
+html, body.rm { height: 100%; }
+body.rm { margin: 0; display: flex; flex-direction: column; height: 100vh; background: #f2f5f8; color: #0f1821;
+  font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+#mapBox { flex: 1 1 auto; min-height: 260px; position: relative; }
+#map { position: absolute; inset: 0; background: #d9e6f0; }
+#below { flex: 0 1 auto; max-height: 46%; overflow-y: auto; padding: 10px 14px 14px; border-top: 1px solid #d5dde6; background: #fff; }
+.rm-msg { font-size: 13px; color: #53606e; margin: 2px 0 8px; }
+.rm-msg:empty { display: none; }
+.rm-msg.err { color: #a82a1e; font-weight: 600; }
+.rm-h { margin: 4px 0 8px; font-size: 14px; }
+.rm-place-card { border: 1px solid #e0e6ed; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.rm-pc-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 4px; }
+.rm-pc-dist { color: #53606e; font-size: 13px; }
+.rm-pc-line { display: flex; gap: 6px; font-size: 13px; line-height: 1.45; padding: 2px 0; }
+.rm-pc-mark { flex: none; width: 16px; font-weight: 700; }
+.rm-pc-line.in .rm-pc-mark { color: #1c7a57; }
+.rm-pc-line.out .rm-pc-mark { color: #a82a1e; }
+.rm-pc-line.edge { background: #fbf0dc; border-radius: 4px; padding-left: 2px; }
+.rm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.rm-actions[hidden] { display: none; }
+.rm-actions button, .rm-pop-btns button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid #12507e; background: #fff; color: #12507e; cursor: pointer; }
+.rm-actions button:hover, .rm-pop-btns button:hover { background: #dceaf6; }
+.rm-note { font-size: 12px; color: #69757f; line-height: 1.45; margin: 8px 0 0; }
+
+.rm-legend, .rm-key { background: rgba(255, 255, 255, .94); border: 1px solid #c9d3dd; border-radius: 6px; padding: 6px 8px;
+  font-size: 12px; line-height: 1.5; max-width: 260px; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+.rm-leg-row, .rm-key-row { display: flex; align-items: center; gap: 6px; }
+.rm-leg-row svg { flex: none; }
+.rm-leg-hint { color: #53606e; margin-top: 3px; }
+.rm-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
+.rm-base .sq { display: block; width: 12px; height: 12px; background: #0f1821; border: 2px solid #fff; box-shadow: 0 0 0 1px #0f1821; }
+.rm-place .tri { display: block; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-bottom: 12px solid #0f1821; filter: drop-shadow(0 0 1px #fff); }
+.leaflet-tooltip.rm-label { background: rgba(255, 255, 255, .9); border: 0; box-shadow: none; padding: 1px 5px; font-size: 12px; color: #0f1821; }
+.leaflet-tooltip.rm-label::before { display: none; }
+.leaflet-tooltip.rm-label-base { font-weight: 700; }
+.rm-pop { font-size: 13px; line-height: 1.45; min-width: 190px; }
+.rm-pop-title { font-weight: 700; margin-bottom: 2px; }
+.rm-pop-sub { color: #53606e; font-size: 12px; margin-bottom: 4px; }
+.rm-pop-line.in { color: #1c7a57; }
+.rm-pop-line.out { color: #a82a1e; }
+.rm-pop-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ---------------- Inputs page ---------------- */
+.rf .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.rf .row .f { flex: 1 1 160px; }
+.rf .f.small { flex: 0 0 96px; }
+.rf .f.unit { flex: 0 0 84px; }
+.rf .picked { font-size: 12.5px; color: #53606e; min-height: 18px; }
+.rf .picked.bad { color: #a82a1e; }
+.rf .ring-row { border: 1px solid #e7edf3; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.rf .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rf .chips:empty { display: none; }
+.rf .pchip { display: inline-flex; align-items: center; gap: 4px; background: #dceaf6; color: #12507e; border-radius: 14px;
+  padding: 3px 4px 3px 10px; font-size: 13px; }
+.rf .pchip button, .rf .rm-x { border: 0; background: none; color: #a82a1e; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 6px; }
+.rf .linkbtn { border: 0; background: none; color: #12507e; font: inherit; font-size: 13px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
+.rf .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.rf .primary { background: #12507e; color: #fff; border: 1px solid #12507e; border-radius: 6px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.rf .secondary { background: #fff; color: #12507e; border: 1px solid #12507e; border-radius: 6px; padding: 9px 14px; font: inherit; cursor: pointer; }
+.rf .formerr { color: #a82a1e; font-weight: 600; font-size: 13.5px; }
+.rf .formerr:empty { display: none; }

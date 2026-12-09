@@ -278,7 +278,19 @@ body:has(#stopBtn:not(:disabled)) .msg.assistant .response:empty::after {
 #skillOffer button { background: var(--surface); border-color: var(--green); color: var(--green); }
 #skillOffer button.sp-yes { background: var(--green); color: #fff; }
 #planChip.sp-detached, #aircraftChip.sp-detached { background: var(--surface-2); border-color: var(--line); color: var(--muted); }
-#planChip .sp-chip-btn, #aircraftChip .sp-chip-btn { background: var(--surface); border-color: var(--green); color: var(--green); }
+#planChip .sp-chip-btn, #aircraftChip .sp-chip-btn, #mapChip .sp-chip-btn { background: var(--surface); border-color: var(--green); color: var(--green); }
+.map-card { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; margin: 10px 0; max-width: 640px; font-family: var(--sans); font-size: 14.5px; line-height: 1.5; }
+.msg.user .map-card { margin: 0; text-align: left; }
+.map-card .mc-head { display: flex; align-items: center; gap: 10px; }
+.map-card .mc-icon { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.map-card .mc-titles { flex: 1; min-width: 0; }
+.map-card .mc-title { font-weight: 600; overflow-wrap: anywhere; }
+.map-card .mc-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.map-card .mc-open { flex: none; border: 1px solid var(--green); color: var(--green); background: var(--surface); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.map-card .mc-open:hover { background: var(--green-soft); }
+.map-card .mc-lines { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.map-card .mc-more { list-style: none; color: var(--muted); }
+.map-card.bad .mc-icon { background: #fdecea; color: #c0392b; }
 #skillOffer { background: var(--green-soft); }
 
 /* ---------------------------------------------------------------- file / source viewer (right panel) */
@@ -654,6 +666,7 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
     <select id="skillSelect">
       <option value="patrol_planning">Patrol planner</option>
       <option value="aircraft_specs">Aircraft specifications</option>
+      <option value="range_map">Range map</option>
     </select>
     <span class="sp-grow"></span>
     <button id="spChatToggle" title="Hide or show the chat">Hide chat</button>
@@ -1008,7 +1021,7 @@ const fileChats = new Set();            // chats that sent a question with an at
 const chatCache = new Map();            // chats downloaded during this visit (for "Made by fauji.ai" on the Files page)
 let historyToken = 0, openToken = 0, openingId = null;
 const historyUrl = id => HISTORY_URL + (id ? '/' + encodeURIComponent(id) : '');
-const titleOf = msgs => { const q = msgs.find(m => m.role === 'user'); return ((q && q.content) || 'New chat').replace(/\s+/g, ' ').trim().slice(0, 60); };
+const titleOf = msgs => { const q = msgs.find(m => m.role === 'user'); return (stripMapJson((q && q.content) || '') || (q ? 'Range map' : 'New chat')).replace(/\s+/g, ' ').trim().slice(0, 60); };
 const timeOf = c => Date.parse(c.updated_at) || 0;
 const copyMsgs = list => JSON.parse(JSON.stringify((list || []).filter(m => !(m.role === 'assistant' && !m.content))));
 const onServer = id => chats.some(c => c.chat_id === id);
@@ -1106,7 +1119,8 @@ function restoreAttachments(id) {
 window.addEventListener('pagehide', rememberAttachments);
 // A chat that used a Skill, opened when its patrol plan or aircraft are no longer attached
 function skillNote() {
-  const used = messages.filter(m => m.role === 'assistant' && m.skill).map(m => m.skill);
+  // a range map stays in the chat as a card, so it needs no note
+  const used = messages.filter(m => m.role === 'assistant' && m.skill && m.skill !== 'range_map').map(m => m.skill);
   if (!used.length || !window.getPlanChatState) return;
   const st = window.getPlanChatState(), last = used[used.length - 1];
   if (last === 'aircraft' ? (st.airList && st.airList.length) : st.planText) return;
@@ -1441,8 +1455,13 @@ function appendUserBubble(m) {
     });
     div.appendChild(files);
   }
-  const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = m.content;
-  div.appendChild(bubble);
+  const parts = splitMapBlocks(m.content);
+  const said = parts.filter(p => p.text != null).map(p => p.text).join('').trim();
+  if (said || !parts.some(p => p.map != null)) {
+    const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = said;
+    div.appendChild(bubble);
+  }
+  parts.filter(p => p.map != null).forEach(p => div.appendChild(mapCard(p.map)));
   chatWindow.appendChild(div);
 }
 
@@ -1487,11 +1506,51 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources)
   return responseDiv;
 }
 
+// ---------------------------------------------------------------- range maps in messages
+// A ```fauji-map block (JSON: base, rings, places) is shown as a card; "Open map" opens it in the Range map skill.
+// Distances on the card are worked out here, exactly (skills/range_core.js), not taken from the text.
+const MAP_FENCE = /```fauji-map[ \t]*\r?\n[\s\S]*?(?:\r?\n```|$)/g;
+const splitMapBlocks = s => window.FaujiRange ? window.FaujiRange.splitBlocks(s || '') : [{ text: s || '' }];
+const stripMapJson = s => String(s || '').replace(MAP_FENCE, ' ').trim();
+const hideMapJson = s => String(s || '').replace(MAP_FENCE, '\n\n*Drawing the range map…*\n\n');   // while the answer streams
+function mapCard(raw) {
+  const R = window.FaujiRange;
+  const card = el('div', 'map-card');
+  const head = el('div', 'mc-head');
+  const icon = el('span', 'mc-icon');
+  icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" stroke-dasharray="3 2.5"/><rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none"/></svg>';
+  const titles = el('div', 'mc-titles');
+  head.append(icon, titles);
+  card.appendChild(head);
+  const parsed = R ? R.parseSpec(raw) : { error: 'the map tools did not load' };
+  if (parsed.error) {
+    titles.append(el('div', 'mc-title', 'Range map'), el('div', 'mc-sub', 'This map could not be read: ' + parsed.error));
+    card.classList.add('bad');
+    return card;
+  }
+  const spec = parsed.spec;
+  titles.append(el('div', 'mc-title', spec.title || ('Range map: ' + spec.base.name)),
+                el('div', 'mc-sub', spec.rings.map(r => r.label + ' · ' + R.fmtKm(r.radius_km)).join('; ')));
+  const open = el('button', 'mc-open', 'Open map');
+  open.type = 'button';
+  open.onclick = () => { if (window.openRangeMap) window.openRangeMap(spec); };
+  head.appendChild(open);
+  const lines = R.summary(spec);
+  if (lines.length) {
+    const ul = el('ul', 'mc-lines');
+    lines.slice(0, 12).forEach(t => ul.appendChild(el('li', '', t)));
+    if (lines.length > 12) ul.appendChild(el('li', 'mc-more', '…and ' + (lines.length - 12) + ' more on the map'));
+    card.appendChild(ul);
+  }
+  return card;
+}
+
 // Code blocks and tables in an answer get a header with Copy and "Open" (opens them in the right panel)
 function enhanceAnswer(root) {
   root.querySelectorAll('pre > code').forEach(code => {
     const pre = code.parentElement;
     const lang = ((code.className.match(/language-([\w+-]+)/) || [])[1]) || '';
+    if (lang === 'fauji-map') { pre.replaceWith(mapCard(code.textContent)); return; }
     const text = code.textContent.replace(/\n$/, '');
     const block = document.createElement('div'); block.className = 'block';
     const head = document.createElement('div'); head.className = 'block-head';
@@ -1549,7 +1608,9 @@ async function sendMessage() {
   promptInput.value = ""; syncInput();
   const files = docs.filter(d => d.doc_id && !d.busy).map(d => d.name);
   const fileRefs = docs.filter(d => !d.busy && (d.doc_id || d.viewOnly)).map(d => ({ name: d.name, id: d.libId || null, viewOnly: !!d.viewOnly }));
-  messages.push(Object.assign({ role: 'user', content: text }, files.length ? { files } : {}, fileRefs.length ? { fileRefs } : {}));
+  const mapBlock = (window.currentMapBlock && window.currentMapBlock()) || '';
+  messages.push(Object.assign({ role: 'user', content: mapBlock ? text + '\n\n' + mapBlock : text }, files.length ? { files } : {}, fileRefs.length ? { fileRefs } : {}));
+  if (mapBlock && window.mapBlockSent) window.mapBlockSent();       // it is part of the conversation now
   renderAll();
   await streamAssistantReply();
 }
@@ -1581,7 +1642,9 @@ function dropFailedTurn(placeholderIndex, message) {
   const q = messages[placeholderIndex - 1];
   if (q && q.role === 'user') {
     messages.splice(placeholderIndex - 1, 1);
-    if (!promptInput.value.trim()) { promptInput.value = q.content; syncInput(); }
+    const parts = splitMapBlocks(q.content), map = parts.find(p => p.map != null);
+    if (!promptInput.value.trim()) { promptInput.value = parts.filter(p => p.text != null).map(p => p.text).join('').trim(); syncInput(); }
+    if (map && window.reattachMap) window.reattachMap(map.map);
     message += ' Your question is back in the box: press Send to try again.';
   }
   const v = visitChats.get(chatId);
@@ -1615,7 +1678,9 @@ async function streamAssistantReply() {
   const planText = (window.currentPlanContext && window.currentPlanContext()) || "";
   const aircraftIds = (window.currentAircraftContext && window.currentAircraftContext()) || null;
   messages[placeholderIndex].with_doc = docIds.length > 0;
-  messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft' : null);
+  const lastQ = messages[placeholderIndex - 1];
+  messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft'
+    : (lastQ && /```fauji-map/.test(lastQ.content || '') ? 'range_map' : null));
   if (docIds.length) fileChats.add(chatId);                 // the server does not keep chats with an attached file
   if (!chatEntry(chatId)) {                                  // a new chat shows in the sidebar at once
     const now = new Date().toISOString();
@@ -1672,7 +1737,8 @@ async function streamAssistantReply() {
         if (item.chunk) {
           accumulated += item.chunk;
           messages[placeholderIndex].content = accumulated;
-          if (responseDiv) responseDiv.innerHTML = mdToSafeHtml(accumulated);
+          if (/```fauji-map/.test(accumulated)) messages[placeholderIndex].skill = messages[placeholderIndex].skill || 'range_map';
+          if (responseDiv) responseDiv.innerHTML = mdToSafeHtml(hideMapJson(accumulated));
           if (chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight < 120) chatWindow.scrollTop = chatWindow.scrollHeight;
         }
         if (item.done) messages[placeholderIndex].truncated = !!item.truncated;
@@ -2058,6 +2124,7 @@ function chatOutputs(msgs) {
     const walk = list => (list || []).forEach(t => {
       if (t.type === 'code') {
         const lang = String(t.lang || '').trim().split(/\s+/)[0];
+        if (lang === 'fauji-map') return;                    // a range map, shown as a card in the chat
         out.push({ kind: 'code', lang, code: t.text, msgIndex: i, title: (lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet' });
       } else if (t.type === 'table') {
         const rows = [t.header.map(c => plain(c.text)), ...t.rows.map(r => r.map(c => plain(c.text)))];
@@ -2088,8 +2155,8 @@ function chatSources(msgs) {
   }));
   return [...map.values()];
 }
-const SKILL_NAMES = { patrol_planning: 'Patrol planner', aircraft: 'Aircraft specifications' };
-const SKILL_SELECT = { patrol_planning: 'patrol_planning', aircraft: 'aircraft_specs' };
+const SKILL_NAMES = { patrol_planning: 'Patrol planner', aircraft: 'Aircraft specifications', range_map: 'Range map' };
+const SKILL_SELECT = { patrol_planning: 'patrol_planning', aircraft: 'aircraft_specs', range_map: 'range_map' };
 function fmtDate(ts) { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
 
 // ---------------------------------------------------------------- "This chat" panel (right side, like Claude's)
@@ -2692,6 +2759,51 @@ function mockHistory(path, init, json) {
   if (method === 'DELETE') { delete db[id]; demoSave(db); return json({ status: 'ok' }); }
   return json({ detail: 'Not allowed' }, 405);
 }
+// Demo: a question about range or reach gets a worked answer with a range map. The real server will do this with
+// geo_rings.py and the 7.1 radius tool; here the bases named in the question are looked up in skills/data/bases.json.
+const DEMO_RANGE_Q = /\b(range|reach|strike|radius|rings?|how far)\b/i;
+async function demoRangeAnswer(q) {
+  const R = window.FaujiRange;
+  const text = stripMapJson(q);
+  const given = (q.match(/```fauji-map[ \t]*\r?\n([\s\S]*?)\r?\n```/) || [])[1];
+  let spec = given ? R.parseSpec(given).spec : null;
+  if (!spec) {
+    const list = ((await (await fetch('skills/data/bases.json')).json()).bases) || [];
+    const low = text.toLowerCase();
+    const keys = b => b.name.replace(/\b(AFS|PAF|Base|Air|Academy|INS|airfield)\b/gi, ' ').replace(/[^A-Za-z\s-]/g, ' ')
+      .toLowerCase().split(/\s+/).filter(w => w.length >= 4);
+    const at = b => Math.min(...keys(b).map(w => { const m = low.match(new RegExp('\\b' + w + '\\b')); return m ? m.index : Infinity; }));
+    let found = list.filter(b => isFinite(at(b))).sort((a, b) => at(a) - at(b));
+    found = found.filter((b, i) => found.findIndex(x => x.name === b.name) === i);
+    const byName = n => list.find(b => b.name === n);
+    if (!found.length) found = ['PAF Base Masroor, Karachi', 'Jamnagar AFS', 'Bhuj AFS', 'Naliya AFS', 'Lohegaon AFS'].map(byName).filter(Boolean);
+    const num = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(km|kilomet|nm\b|nautical)/i);
+    const radiusKm = num ? Number(num[1].replace(/,/g, '')) * (/^n/i.test(num[2]) ? R.KM_PER_NM : 1) : 596;
+    const b0 = found[0];
+    spec = R.normalizeSpec({
+      title: 'Range map: ' + b0.name,
+      base: { name: b0.name, lat: b0.lat, lon: b0.lon },
+      rings: [{ label: num ? 'Range you gave' : 'Example range (JF-17 report: two missiles, no refuelling)', radius_km: radiusKm }],
+      places: found.slice(1, 8).map(b => ({ name: b.name, lat: b.lat, lon: b.lon })),
+      uncertainty_pct: num ? undefined : 15
+    });
+  }
+  const ring = spec.rings[0];
+  const items = R.reach(spec.base, ring.radius_km, spec.places, spec.uncertainty_pct);
+  const inside = items.filter(it => it.inside), outside = items.filter(it => !it.inside), edge = items.filter(it => it.near_edge);
+  const names = list => list.slice(0, 3).map(it => it.name).join(', ') + (list.length > 3 ? ' and ' + (list.length - 3) + ' more' : '');
+  let gist;
+  if (!items.length) gist = 'No places to check yet: name two bases in your question, for example "Can it reach Jamnagar from Masroor?".';
+  else if (!outside.length) gist = `**All ${items.length} place${items.length === 1 ? ' is' : 's are'} within range.**`;
+  else if (!inside.length) gist = `**None of the ${items.length} place${items.length === 1 ? ' is' : 's are'} within range.** The nearest, ${items.slice().sort((a, b) => a.distance_km - b.distance_km)[0].name}, is ${R.fmtKm(-items.slice().sort((a, b) => a.distance_km - b.distance_km)[0].margin_km)} beyond the ring.`;
+  else gist = `**${inside.length} of ${items.length} places are within range.** Out of range: ${names(outside)}.`;
+  if (edge.length) gist += ` ${names(edge)} ${edge.length === 1 ? 'is' : 'are'} close to the edge, so treat ${edge.length === 1 ? 'it' : 'them'} as uncertain.`;
+  return '*Demo answer: the real server is not connected in demo mode. The distances are worked out exactly in your browser.*\n\n' +
+    `From **${spec.base.name}**, with a range of **${R.fmtKm(ring.radius_km)}**` + (spec.uncertainty_pct ? ` (an estimate, ±${spec.uncertainty_pct}%)` : '') + ': ' + gist + '\n\n' +
+    `The ring is every point ${R.fmtKm(ring.radius_km)} from ${spec.base.name}, measured along the Earth's surface. The card lists each place. ` +
+    'Open the map to zoom in, click any place to see its distance, or download it for Google Earth.\n\n' + R.blockText(spec) + '\n';
+}
+
 function mockServer(url, init) {
   const path = new URL(url).pathname;
   const json = (obj, code = 200) => Promise.resolve(new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json' } }));
@@ -2699,10 +2811,12 @@ function mockServer(url, init) {
   if (path.endsWith('/chat')) {
     const body = JSON.parse(init.body);
     const turnId = 'demo-' + Math.random().toString(36).slice(2, 10);
-    const skill = body.plan_context ? 'patrol_planning' : (body.aircraft_ids ? 'aircraft' : null);
+    let skill = body.plan_context ? 'patrol_planning' : (body.aircraft_ids ? 'aircraft' : null);
     const q = body.messages[body.messages.length - 1].content;
+    const rangeQ = !skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q);
+    if (rangeQ) skill = 'range_map';
     const earlier = body.messages.filter(m => m.role === 'user').length - 1;
-    const answer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
+    const plainAnswer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
                             : '*Demo answer: the real server is not connected in demo mode.*\n\n') +
       `You asked: **${q.replace(/[*_`]/g, '')}**\n\nA joint doctrine sets out how the services plan and fight together. Key points:\n\n` +
       `1. **Integration** of land, sea, air, cyber and space.\n2. **Decentralised mission command** for faster decisions.\n3. **Self-reliance** in critical technology.\n\n` +
@@ -2717,12 +2831,15 @@ function mockServer(url, init) {
       const up = (window.__mockUploads || {})[id] || {};
       sources.unshift({ doc_id: up.name || id, uploaded: true, snippet: 'DEMO EXCERPT from your attached file: ' + (up.preview || '').slice(0, 220) });
     });
+    const answerP = rangeQ ? demoRangeAnswer(q).catch(() => plainAnswer) : Promise.resolve(plainAnswer);
     const enc = new TextEncoder();
-    const words = answer.split(/(\s+)/);
     const signal = init.signal;
     const keep = (content, truncated) => demoKeep(body, { role: 'assistant', content, turn_id: turnId, truncated, vote: null, skill, sources });
     const stream = new ReadableStream({
       async start(ctrl) {
+        const answer = await answerP;
+        const words = answer.split(/(\s+)/);
+        if (rangeQ) sources.length = 0;                       // the range demo does not search documents
         ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, sources }) + '\n'));
         await new Promise(r => setTimeout(r, 500));
         let sent = '';
@@ -2775,6 +2892,8 @@ updateUserUi();
 syncInput();
 </script>
 <script src="skills/patrol_plan_text.js"></script>
+<script src="vendor/geographiclib-geodesic-2.2.0.min.js"></script>
+<script src="skills/range_core.js"></script>
 <script src="skills/skills_panel.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {

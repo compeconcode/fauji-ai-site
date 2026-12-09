@@ -20,7 +20,13 @@
    kept; "Attach again" brings it back); "Explain this plan" sends a ready-made question.
 
    To add a second skill later: add an <option> to #skillSelect, its guide text to GUIDES, and its own
-   form/result pages. */
+   form/result pages.
+
+   Range map (range_form.html + range_map.html, maths in range_core.js): the Inputs page posts {type:"range-show", spec};
+   the spec is stored in sessionStorage["rangeMap"] and the map page draws it. A point clicked on the map comes back as
+   {type:"range-pick"} and is passed on to the Inputs page. A finished map is attached to the next question as a
+   ```fauji-map block inside the question's text, so it stays in the chat history; the chat shows such blocks as map
+   cards, and their "Open map" button calls window.openRangeMap(spec). */
 
 (function () {
   const SKILL_URL = CHAT_URL.replace(/\/chat$/, "/skills/patrol_planning/run");   // follows CHAT_URL, like UPLOAD_URL
@@ -32,6 +38,7 @@
   const AIRCRAFT_URL = CHAT_URL.replace(/\/chat$/, "/skills/aircraft_specs");   // + "/list" or "/compare"
   const REPORT_KEY = "aircraftReport";     // read by aircraft_report.html
   const SKILL_KEY = "fauji.skill";         // the skill chosen in the dropdown, remembered for this tab
+  const RANGE_KEY = "rangeMap";            // read by range_map.html and range_form.html
 
   const $ = id => document.getElementById(id);
   const layout = $("layout"), panel = $("sidePanel"), divider = $("spDivider");
@@ -45,6 +52,9 @@
     aircraft_specs:  { form: "skills/aircraft_form.html", formTitle: "Choose aircraft",
                        result: "skills/aircraft_report.html", resultTitle: "Aircraft comparison", stored: REPORT_KEY,
                        empty: "No comparison yet. Choose aircraft in Inputs and press Show comparison." },
+    range_map:       { form: "skills/range_form.html", formTitle: "Range map inputs",
+                       result: "skills/range_map.html", resultTitle: "Range map", stored: RANGE_KEY,
+                       empty: "No map yet. Choose a starting base and a range in Inputs." },
   };
   let skill = "patrol_planning";
   try { const s = sessionStorage.getItem(SKILL_KEY); if (PAGES[s]) skill = s; } catch (e) {}
@@ -228,13 +238,39 @@
     catch (e) { console.warn("plan description failed", e); }
   }
 
+  /* ---------- range map ---------- */
+  // Store the map and draw it: in the open map page if it is showing, else by (re)loading the Result section.
+  function showRange(spec, partial, focus) {
+    try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(spec)); } catch (e) { return; }
+    let live = false;
+    try { live = !resultFrame.hidden && /range_map\.html/.test(resultFrame.src || "") && !!resultFrame.contentWindow.FaujiRangeMapReady; } catch (e) {}
+    if (live) resultFrame.contentWindow.postMessage({ type: "range-update" }, location.origin);
+    else showResult(false);
+    if (!partial) setRangeMap(spec);
+    if (focus) setCollapsed($("secInputs"), true);             // Show on map: give the map the room
+  }
+
+  // called by a map card in the chat: open that map in the Range map skill
+  window.openRangeMap = spec => {
+    if (!mapsOn()) return;
+    try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(spec)); } catch (e) { return; }
+    switchSkill("range_map");                   // reloads Inputs (it reads the map) and shows the map
+    if (panel.hidden) openPanel();
+    setCollapsed($("secInputs"), true);         // give the map the room
+  };
+
   window.addEventListener("message", e => {
-    if (e.source !== formFrame.contentWindow) return;        // only our own form
     const m = e.data;
     if (!m) return;
+    if (e.source === resultFrame.contentWindow) {            // the map page: a clicked point goes to the Inputs page
+      if (m.type === "range-pick" && m.point) { try { formFrame.contentWindow.postMessage(m, location.origin); } catch (err) {} }
+      return;
+    }
+    if (e.source !== formFrame.contentWindow) return;        // only our own form
     if (m.type === "patrol-solve" && m.spec) runPatrol(m.spec);
     else if (m.type === "aircraft-list") aircraftList();
     else if (m.type === "aircraft-compare" && Array.isArray(m.ids)) aircraftCompare(m.ids);
+    else if (m.type === "range-show" && m.spec && skill === "range_map") showRange(m.spec, !!m.partial, !!m.focus);
   });
 
   /* ---------- the plan inside the chat: chip + text sent with each question ---------- */
@@ -252,18 +288,20 @@
   window.resetPlanChat = () => {
     planText = ""; planAttached = false; savePlanState(); renderPlanChip();
     airList = []; airAttached = false; saveAircraftState(); renderAircraftChip();
+    mapSpec = null; saveMapState(); renderMapChip();
     hideOffer();
   };
 
   // called by the chat page when you switch chats, so the plan and the aircraft stay with the chat they were attached
   // in: getPlanChatState() gives what is attached now, setPlanChatState(state) puts a chat's state back
-  window.getPlanChatState = () => ({ planText, planAttached, airList: airList.slice(), airAttached });
+  window.getPlanChatState = () => ({ planText, planAttached, airList: airList.slice(), airAttached, mapSpec });
   window.setPlanChatState = (st) => {
     st = st || {};
     planText = String(st.planText || ""); planAttached = !!planText && !!st.planAttached;
     savePlanState(); renderPlanChip();
     airList = Array.isArray(st.airList) ? st.airList.slice() : []; airAttached = airList.length > 0 && !!st.airAttached;
     saveAircraftState(); renderAircraftChip();
+    mapSpec = st.mapSpec || null; saveMapState(); renderMapChip();
     hideOffer();
   };
 
@@ -271,7 +309,7 @@
     try { sessionStorage.setItem(PLAN_TEXT_KEY, planText); sessionStorage.setItem(PLAN_ATTACHED_KEY, planAttached ? "1" : "0"); }
     catch (e) {}
   }
-  function setPlanText(text) { planText = text; planAttached = true; savePlanState(); renderPlanChip(); detachAircraft(); }
+  function setPlanText(text) { planText = text; planAttached = true; savePlanState(); renderPlanChip(); detachAircraft(); detachMap(); }
   function detachPlan() { if (planText && planAttached) { planAttached = false; savePlanState(); renderPlanChip(); } }
 
   const EXPLAIN_QUESTION = "Explain this patrol plan: what it does, why the areas get different numbers of patrols, " +
@@ -299,7 +337,7 @@
       });
       btn("×", "Stop sending the plan with my questions", () => { planAttached = false; savePlanState(); renderPlanChip(); }, "x");
     } else {
-      btn("Attach again", "Send the plan with my questions again", () => { planAttached = true; savePlanState(); renderPlanChip(); detachAircraft(); });
+      btn("Attach again", "Send the plan with my questions again", () => { planAttached = true; savePlanState(); renderPlanChip(); detachAircraft(); detachMap(); });
     }
     $("docChips").parentNode.insertBefore(planChip, $("docChips"));
   }
@@ -321,7 +359,7 @@
     try { sessionStorage.setItem(AIR_LIST_KEY, JSON.stringify(airList)); sessionStorage.setItem(AIR_ATTACHED_KEY, airAttached ? "1" : "0"); }
     catch (e) {}
   }
-  function setAircraft(list) { airList = list; airAttached = true; saveAircraftState(); renderAircraftChip(); detachPlan(); }
+  function setAircraft(list) { airList = list; airAttached = true; saveAircraftState(); renderAircraftChip(); detachPlan(); detachMap(); }
   function detachAircraft() { if (airList.length && airAttached) { airAttached = false; saveAircraftState(); renderAircraftChip(); } }
 
   const COMPARE_QUESTION = "Compare these aircraft: their main differences in performance, weapons and sensors, " +
@@ -354,11 +392,66 @@
       });
       btn("×", "Stop sending these aircraft with my questions", () => { airAttached = false; saveAircraftState(); renderAircraftChip(); }, "x");
     } else {
-      btn("Attach again", "Send these aircraft with my questions again", () => { airAttached = true; saveAircraftState(); renderAircraftChip(); detachPlan(); });
+      btn("Attach again", "Send these aircraft with my questions again", () => { airAttached = true; saveAircraftState(); renderAircraftChip(); detachPlan(); detachMap(); });
     }
     $("docChips").parentNode.insertBefore(airChip, $("docChips"));
   }
   renderAircraftChip();
+
+  /* ---------- the range map inside the chat: chip + the map sent with the next question ----------
+     The map goes inside the question's text as a ```fauji-map block (see chatbot_new.html), so the server keeps it in the
+     chat history and the model sees it in later turns too. Once sent, the chip goes: the map is part of the chat. */
+  const MAP_ATTACHED_KEY = "rangeMapAttached";
+  // Only pages that offer the Range map use it (chatbot_new.html). chatbot.html and chatbot_open.html load this file too:
+  // there nothing below does anything.
+  const mapsOn = () => !!window.FaujiRange && !!$("skillSelect").querySelector('option[value="range_map"]');
+  let mapSpec = null, mapChip = null;
+  try { mapSpec = mapsOn() ? JSON.parse(sessionStorage.getItem(MAP_ATTACHED_KEY) || "null") : null; } catch (e) { mapSpec = null; }
+
+  function saveMapState() {
+    try { if (mapSpec) sessionStorage.setItem(MAP_ATTACHED_KEY, JSON.stringify(mapSpec)); else sessionStorage.removeItem(MAP_ATTACHED_KEY); }
+    catch (e) {}
+  }
+  function setRangeMap(spec) {
+    if (!mapsOn()) return;
+    try { spec = window.FaujiRange.normalizeSpec(spec); } catch (e) { return; }
+    mapSpec = spec; saveMapState(); renderMapChip(); detachPlan(); detachAircraft();
+  }
+  function detachMap() { if (mapSpec) { mapSpec = null; saveMapState(); renderMapChip(); } }
+
+  // called by the chat page when it sends a question: the map block to add to the question, or ""
+  window.currentMapBlock = () => (mapSpec && window.FaujiRange ? window.FaujiRange.blockText(mapSpec) : "");
+  window.mapBlockSent = () => detachMap();
+  // called by the chat page when a question with a map failed to send: attach that map again
+  window.reattachMap = raw => { const r = window.FaujiRange && window.FaujiRange.parseSpec(raw); if (r && r.spec) setRangeMap(r.spec); };
+
+  const MAP_QUESTION = "Explain this range map in plain words: which places are within range and by how much, and what the rings mean.";
+
+  function renderMapChip() {
+    if (mapChip) { mapChip.remove(); mapChip = null; }
+    if (!mapSpec || !mapSpec.base || !mapsOn()) return;
+    mapChip = document.createElement("div");
+    mapChip.id = "mapChip";
+    mapChip.className = "chip";
+    const label = document.createElement("span");
+    const n = (k, w) => k + " " + w + (k === 1 ? "" : "s");
+    label.textContent = "Range map attached: " + mapSpec.base.name + " · " + n(mapSpec.rings.length, "ring") +
+                        (mapSpec.places.length ? " · " + n(mapSpec.places.length, "place") : "");
+    mapChip.appendChild(label);
+    const btn = (text, title, fn, cls) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = text; b.title = title; b.className = cls || "sp-chip-btn"; b.onclick = fn;
+      mapChip.appendChild(b);
+    };
+    btn("Explain this map", "Ask the chat to explain the map", () => {
+      if (sendBtn.disabled) return;                         // an answer is still streaming
+      promptInput.value = MAP_QUESTION;
+      originalSend();                                       // no routing check: this question is about the map
+    });
+    btn("×", "Do not send the map with my next question", () => detachMap(), "x");
+    $("docChips").parentNode.insertBefore(mapChip, $("docChips"));
+  }
+  renderMapChip();
 
   /* ---------- guide text (fixed text, shown in the panel and in the "Open the planner?" question) ---------- */
   const GUIDES = {
@@ -412,6 +505,31 @@
         "The aircraft to compare, up to four."
       ],
       assumptions: "Note: the library holds public figures only. Figures for Indian variants can differ from published figures, and some figures are old. Check the source before relying on a number."
+    },
+    range_map: {
+      title: "Range map",
+      what: "Draws how far an aircraft can reach from a base, as a ring drawn correctly on the Earth, and says in plain words whether other places are inside that range.",
+      how: [
+        "Choose the starting base: type its name or its coordinates, or click a base (a dot) or any point on the map.",
+        "Enter the range: how far the aircraft can fly out and still get back. Add more rings for other loads or flight profiles.",
+        "Add the places to check in the same way, then press Show on map.",
+        "Every distance is measured along the Earth's surface (WGS-84), and every point of a ring is exactly its distance from the base."
+      ],
+      read: [
+        "\u2713 inside a ring: the place is within that distance of the base, with how many km to spare. \u2717 outside: how far beyond the ring it is.",
+        "If you say the range is an estimate (for example \u00b115%), places nearer the ring than that are marked \u201ccould go either way\u201d.",
+        "On this flat map the rings look slightly stretched towards the north. That is correct: flat maps stretch the north.",
+        "Click anywhere on the map for its distance and bearing from the base. Download GeoJSON or KML to open the map in other tools, such as Google Earth."
+      ],
+      inputs: [
+        "Starting base: a base from the list, or coordinates.",
+        "Range in km or nautical miles (NM), with an optional label.",
+        "Places to check (optional), up to 20.",
+        "How exact the range is (optional)."
+      ],
+      assumptions: "Note: the range is what you enter; this skill does not work it out from fuel and load. Distances are straight lines along the Earth's surface, with no routing around anything. Bases and borders come from public sources and are approximate.",
+      after: "When you show a map, it is attached to your next question (see the chip above the message box), so you can ask the chat about it. " +
+             "The map then stays in the chat as a card, and opens again from the card's Open map button."
     }
   };
 
@@ -468,6 +586,8 @@
   function offerText(route) {
     if (route.skill === "patrol_planning")
       return { q: "This looks like a patrol-planning problem. Open the planner?", yes: "Open planner" };
+    if (route.skill === "range_map")
+      return { q: "This looks like a range question. Open the range map?", yes: "Open range map" };
     if (route.ids.length > 1)
       return { q: "Compare " + andJoin(route.names) + " in the side panel?", yes: "Open comparison" };
     if (route.ids.length === 1)
@@ -481,6 +601,11 @@
   }
 
   async function acceptOffer(route) {
+    if (route.skill === "range_map") {
+      status.textContent = "Range map opened. Your question stays in the box.";
+      openSkill("range_map");
+      return;
+    }
     if (route.skill === "patrol_planning") {
       promptInput.value = "";
       status.textContent = "Patrol planner opened.";
@@ -533,10 +658,11 @@
     if (!text || sendBtn.disabled) return originalSend();      // empty box, or an answer is still streaming
     if (window.currentPlanContext()) return originalSend();    // a plan is attached: the question is about it, no routing
     if (window.currentAircraftContext()) return originalSend(); // aircraft are attached: same, no routing
+    if (mapSpec) return originalSend();                        // a range map is attached: same, no routing
     routing = true;
     let route = { skill: "none" };
     try { route = await askRouter(text); } finally { routing = false; }
-    if (GUIDES[route.skill]) { showOffer(route); return; }
+    if (GUIDES[route.skill] && (route.skill !== "range_map" || mapsOn())) { showOffer(route); return; }
     return originalSend();
   };
 })();
