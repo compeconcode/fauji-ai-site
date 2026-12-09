@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Range map</title>
+<link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="range_style.css">
+</head>
+<body class="rm">
+<div id="mapBox"><div id="map" role="application" aria-label="Range map. Click a base or anywhere on the map to measure distances."></div></div>
+<div id="below">
+  <div id="msg" class="rm-msg" role="status"></div>
+  <div id="results"></div>
+  <div class="rm-actions" id="actions" hidden>
+    <button type="button" id="dlGeo">Download GeoJSON</button>
+    <button type="button" id="dlKml">Download KML (Google Earth)</button>
+  </div>
+  <p class="rm-note">Distances are measured along the Earth's surface (WGS-84), and every ring point is exactly its distance from the base.
+    On this flat map, rings look slightly stretched towards the north: that is correct, not a mistake.
+    Borders: Natural Earth, India's official view (simplified). Bases: public sources (Wikipedia, OurAirports, CSIS); positions are approximate.</p>
+</div>
+<script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
+<script src="../vendor/geographiclib-geodesic-2.2.0.min.js"></script>
+<script src="range_core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const R = window.FaujiRange;
+  const KEY = 'rangeMap';
+  const RING_STYLE = [
+    { color: '#a32d2d', dashArray: null }, { color: '#185fa5', dashArray: '9 6' }, { color: '#6a4ce2', dashArray: '2 6' },
+    { color: '#0f6e56', dashArray: '14 5 3 5' }, { color: '#854f0b', dashArray: '5 5' }];
+  const SIDE = { India: { color: '#185fa5', label: 'Indian' }, Pakistan: { color: '#3b6d11', label: 'Pakistani' }, China: { color: '#993c1d', label: 'Chinese' } };
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+  const map = L.map('map', { zoomSnap: 0.25, minZoom: 3, maxZoom: 12, worldCopyJump: false, attributionControl: true }).setView([24, 78], 4.5);
+  map.attributionControl.setPrefix(false).addAttribution('Borders: Natural Earth (India view)');
+  L.control.scale({ imperial: false, maxWidth: 140 }).addTo(map);
+  map.createPane('gridPane').style.zIndex = 250;
+
+  // 5-degree grid, so latitude and longitude can be read off the map
+  const grid = [];
+  for (let lat = -40; lat <= 75; lat += 5) grid.push([[lat, 0], [lat, 160]]);
+  for (let lon = 0; lon <= 160; lon += 5) grid.push([[-40, lon], [75, lon]]);
+  L.polyline(grid, { pane: 'gridPane', color: '#9fb3c8', weight: 0.5, opacity: 0.6, interactive: false }).addTo(map);
+
+  const layers = { rings: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), marks: L.layerGroup().addTo(map) };
+  let basesLayer = null, bases = [], spec = null, lastFitKey = '', lastBounds = null, userMoved = false;
+  ['mousedown', 'wheel', 'touchstart', 'keydown'].forEach(ev => map.getContainer().addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+  map.on('resize', () => { if (lastBounds && !userMoved) map.fitBounds(lastBounds, { padding: [24, 24] }); });
+
+  function loadJSON(url) { return fetch(url).then(r => { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); }); }
+
+  loadJSON('data/borders_india_view.json').then(geo => {
+    L.geoJSON(geo, {
+      interactive: false,
+      style: f => f.properties.iso === 'IND'
+        ? { color: '#3d4a57', weight: 1.3, fillColor: '#f6f1e6', fillOpacity: 1 }
+        : { color: '#a3adb8', weight: 0.6, fillColor: '#e9ecef', fillOpacity: 1 }
+    }).addTo(map).bringToBack();
+  }).catch(() => setMsg('The border map could not be loaded. Rings and distances still work.', true));
+
+  loadJSON('data/bases.json').then(d => {
+    bases = d.bases || [];
+    basesLayer = L.layerGroup(bases.map(b => {
+      const m = L.circleMarker([b.lat, b.lon], { radius: 3.5, weight: 1, color: '#ffffff', fillColor: (SIDE[b.country] || {}).color || '#555', fillOpacity: 0.95 });
+      m.bindTooltip(b.name + ' · ' + b.service, { direction: 'top', offset: [0, -4] });
+      m.on('click', e => { L.DomEvent.stopPropagation(e); openPointPopup([b.lat, b.lon], b.name, b); });
+      return m;
+    })).addTo(map);
+    addKey();
+  }).catch(() => {});
+
+  function addKey() {
+    const ctl = L.control({ position: 'bottomleft' });
+    ctl.onAdd = () => {
+      const box = el('div', 'rm-key');
+      Object.values(SIDE).forEach(s => { const r = el('div', 'rm-key-row'); const d = el('span', 'rm-dot'); d.style.background = s.color; r.append(d, document.createTextNode(s.label + ' bases')); box.appendChild(r); });
+      L.DomEvent.disableClickPropagation(box);
+      return box;
+    };
+    ctl.addTo(map);
+  }
+
+  // ---------------------------------------------------------------- draw the stored map
+  let legendCtl = null;
+  function setMsg(text, isErr) { const m = $('msg'); m.textContent = text || ''; m.classList.toggle('err', !!isErr); }
+  function read() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+  function draw() {
+    const raw = read();
+    layers.rings.clearLayers(); layers.routes.clearLayers(); layers.marks.clearLayers();
+    if (legendCtl) { legendCtl.remove(); legendCtl = null; }
+    $('results').textContent = ''; $('actions').hidden = true; setMsg('');
+    spec = null;
+    if (!raw) { setMsg('Click a base (a dot) or anywhere on the map to choose the starting point.'); return; }
+    try { spec = R.normalizeSpec(raw, { partial: true }); }
+    catch (e) { setMsg(e.message, true); return; }
+    if (!spec.base) { setMsg('Click a base (a dot) or anywhere on the map to choose the starting point.'); return; }
+
+    const b = spec.base;
+    const ringBounds = [];
+    spec.rings.forEach((r, i) => {
+      const st = RING_STYLE[i % RING_STYLE.length];
+      const pts = R.ringPoints(b.lat, b.lon, r.radius_km);
+      const poly = L.polygon(pts, { color: st.color, weight: 2.2, dashArray: st.dashArray, fillColor: st.color, fillOpacity: 0.05, interactive: false });
+      layers.rings.addLayer(poly);
+      ringBounds.push(poly.getBounds());
+    });
+    spec.places.forEach(p => {
+      const d = R.distance(b.lat, b.lon, p.lat, p.lon);
+      layers.routes.addLayer(L.polyline(R.routePoints(b.lat, b.lon, p.lat, p.lon), { color: '#4a4f57', weight: 1.4, dashArray: '3 5', interactive: false }));
+      const mk = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'rm-place', html: '<span class="tri"></span>', iconSize: [14, 14], iconAnchor: [7, 9] }), keyboard: false });
+      mk.bindTooltip(p.name + ' · ' + R.fmtKm(d.km), { permanent: true, direction: 'right', offset: [6, 0], className: 'rm-label' });
+      mk.on('click', e => { L.DomEvent.stopPropagation(e); openPointPopup([p.lat, p.lon], p.name); });
+      layers.marks.addLayer(mk);
+    });
+    const bm = L.marker([b.lat, b.lon], { icon: L.divIcon({ className: 'rm-base', html: '<span class="sq"></span>', iconSize: [14, 14], iconAnchor: [7, 7] }), keyboard: false });
+    bm.bindTooltip(b.name, { permanent: true, direction: 'top', offset: [0, -8], className: 'rm-label rm-label-base' });
+    layers.marks.addLayer(bm);
+
+    if (spec.rings.length) {
+      legendCtl = L.control({ position: 'topright' });
+      legendCtl.onAdd = () => {
+        const box = el('div', 'rm-legend');
+        spec.rings.forEach((r, i) => {
+          const st = RING_STYLE[i % RING_STYLE.length];
+          const row = el('div', 'rm-leg-row');
+          const sw = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sw.setAttribute('width', '26'); sw.setAttribute('height', '8');
+          const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          ln.setAttribute('x1', '1'); ln.setAttribute('y1', '4'); ln.setAttribute('x2', '25'); ln.setAttribute('y2', '4');
+          ln.setAttribute('stroke', st.color); ln.setAttribute('stroke-width', '2.5'); if (st.dashArray) ln.setAttribute('stroke-dasharray', st.dashArray);
+          sw.appendChild(ln);
+          row.append(sw, el('span', '', r.label + ' · ' + R.fmtKm(r.radius_km) + ' (' + R.fmtNum(r.radius_km / R.KM_PER_NM) + ' NM)'));
+          box.appendChild(row);
+        });
+        box.appendChild(el('div', 'rm-leg-hint', 'Inside a ring: within that distance of ' + b.name + '.'));
+        L.DomEvent.disableClickPropagation(box);
+        return box;
+      };
+      legendCtl.addTo(map);
+    }
+
+    // fit to the rings the first time this base and these rings are shown
+    const fitKey = JSON.stringify([b.lat, b.lon, spec.rings.map(r => r.radius_km)]);
+    if (fitKey !== lastFitKey) {
+      lastFitKey = fitKey;
+      let bounds = L.latLngBounds([[b.lat, b.lon]]);
+      ringBounds.forEach(x => bounds.extend(x));
+      spec.places.forEach(p => bounds.extend([p.lat, p.lon]));
+      userMoved = false;
+      if (ringBounds.length || spec.places.length) { lastBounds = bounds; map.fitBounds(bounds, { padding: [24, 24] }); }
+      else { lastBounds = null; map.setView([b.lat, b.lon], Math.max(map.getZoom(), 5)); }
+    }
+    renderResults();
+  }
+
+  function renderResults() {
+    const box = $('results');
+    if (!spec.rings.length) { setMsg('Starting point: ' + spec.base.name + '. Enter a range in Inputs to draw a ring.'); return; }
+    $('actions').hidden = false;
+    if (!spec.places.length) {
+      setMsg('Add places in Inputs, or click a base or any point on the map, to check whether they are in range.');
+      return;
+    }
+    const h = el('h3', 'rm-h', 'Is it in range?'); box.appendChild(h);
+    spec.places.forEach((p, j) => {
+      const card = el('div', 'rm-place-card');
+      const d = R.distance(spec.base.lat, spec.base.lon, p.lat, p.lon);
+      const head = el('div', 'rm-pc-head');
+      head.append(el('b', '', p.name), el('span', 'rm-pc-dist', R.fmtKm(d.km) + ' (' + R.fmtNum(d.nm) + ' NM)' + (d.bearing == null ? '' : ', bearing ' + Math.round(d.bearing) + '°')));
+      card.appendChild(head);
+      spec.rings.forEach((r, i) => {
+        const it = R.reach(spec.base, r.radius_km, [p], spec.uncertainty_pct)[0];
+        const line = el('div', 'rm-pc-line ' + (it.inside ? 'in' : 'out') + (it.near_edge ? ' edge' : ''));
+        const mark = el('span', 'rm-pc-mark', it.inside ? '✓' : '✗');
+        mark.setAttribute('aria-hidden', 'true');
+        line.append(mark, el('span', '', r.label + ': ' + R.verdict(r.radius_km, it)));
+        card.appendChild(line);
+      });
+      box.appendChild(card);
+    });
+  }
+
+  // ---------------------------------------------------------------- clicking the map
+  function openPointPopup(latlng, name, base) {
+    const lat = latlng[0], lon = R.wrap(latlng[1]);
+    const box = el('div', 'rm-pop');
+    box.appendChild(el('div', 'rm-pop-title', name || (lat.toFixed(4) + '°, ' + lon.toFixed(4) + '°')));
+    if (base) box.appendChild(el('div', 'rm-pop-sub', base.service + ' · ' + base.role));
+    if (spec && spec.base) {
+      const d = R.distance(spec.base.lat, spec.base.lon, lat, lon);
+      box.appendChild(el('div', 'rm-pop-line', R.fmtKm(d.km) + ' (' + R.fmtNum(d.nm) + ' NM) from ' + spec.base.name + (d.bearing == null ? '' : ', bearing ' + Math.round(d.bearing) + '°')));
+      spec.rings.forEach(r => {
+        const it = R.reach(spec.base, r.radius_km, [{ name: name || 'This point', lat, lon }], spec.uncertainty_pct)[0];
+        box.appendChild(el('div', 'rm-pop-line ' + (it.inside ? 'in' : 'out'), (it.inside ? '✓ Inside ' : '✗ Outside ') + r.label + (it.near_edge ? ' (close to the edge)' : '')));
+      });
+    }
+    const row = el('div', 'rm-pop-btns');
+    const pt = { name: name || (lat.toFixed(4) + ', ' + lon.toFixed(4)), lat: +lat.toFixed(5), lon: +lon.toFixed(5) };
+    const send = role => { map.closePopup(); parent.postMessage({ type: 'range-pick', role, point: pt }, location.origin); };
+    const b1 = el('button', '', 'Use as starting base'); b1.type = 'button'; b1.onclick = () => send('base');
+    row.appendChild(b1);
+    if (spec && spec.base) { const b2 = el('button', '', 'Check this place'); b2.type = 'button'; b2.onclick = () => send('place'); row.appendChild(b2); }
+    box.appendChild(row);
+    L.popup({ maxWidth: 300 }).setLatLng([lat, latlng[1]]).setContent(box).openOn(map);
+  }
+  map.on('click', e => openPointPopup([e.latlng.lat, e.latlng.lng]));
+
+  // ---------------------------------------------------------------- downloads
+  function save(text, name, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  const fileName = () => ('range-map-' + (spec && spec.base ? spec.base.name : 'map')).replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase();
+  $('dlGeo').onclick = () => { if (spec && spec.base && spec.rings.length) save(JSON.stringify(R.toGeoJSON(spec), null, 1), fileName() + '.geojson', 'application/geo+json'); };
+  $('dlKml').onclick = () => { if (spec && spec.base && spec.rings.length) save(R.toKML(spec), fileName() + '.kml', 'application/vnd.google-earth.kml+xml'); };
+
+  window.addEventListener('message', e => {
+    if (e.source !== parent || !e.data) return;
+    if (e.data.type === 'range-update') draw();
+  });
+  window.FaujiRangeMapReady = true;
+  draw();
+})();
+</script>
+</body></html>

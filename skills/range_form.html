@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Range map inputs</title>
+<link rel="stylesheet" href="patrol_style.css">
+<link rel="stylesheet" href="range_style.css">
+</head>
+<body class="rf">
+<div class="wrap narrow">
+  <p class="lead">Choose where the aircraft starts, how far it can go, and the places to check. You can also click the map.</p>
+
+  <form id="form" class="card" autocomplete="off" novalidate>
+    <h2>Inputs</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:18px">
+
+      <div class="f">
+        <label for="baseIn">Starting base</label>
+        <input id="baseIn" list="baseList" placeholder="Type a base name, or coordinates such as 24.89, 66.94" aria-describedby="basePicked">
+        <span class="picked" id="basePicked" aria-live="polite"></span>
+      </div>
+
+      <div>
+        <div class="f"><label>Range (how far it can fly out and still get back)</label></div>
+        <div id="rings"></div>
+        <button type="button" class="linkbtn" id="addRing">+ Add another ring</button>
+        <span class="hint" style="display:block;font-size:11.5px;color:#8590a0">Each ring is one range, for example one per load or flight profile. The label is shown on the map.</span>
+      </div>
+
+      <div class="row">
+        <div class="f">
+          <label for="unc">How exact is the range?</label>
+          <select id="unc">
+            <option value="">Not set</option>
+            <option value="10">Estimate, ±10%</option>
+            <option value="15">Estimate, ±15%</option>
+            <option value="20">Estimate, ±20%</option>
+          </select>
+          <span class="hint">Places closer to the edge than this are marked "could go either way".</span>
+        </div>
+      </div>
+
+      <div class="f">
+        <label for="placeIn">Places to check</label>
+        <div class="row">
+          <div class="f"><input id="placeIn" list="baseList" placeholder="A base name, or coordinates" aria-describedby="placeMsg"></div>
+          <button type="button" class="secondary" id="addPlace" style="flex:none">Add</button>
+        </div>
+        <span class="picked" id="placeMsg" aria-live="polite"></span>
+        <div class="chips" id="placeChips"></div>
+      </div>
+
+      <div class="formerr" id="formErr" role="alert"></div>
+      <div class="actions">
+        <button type="submit" class="primary" id="showBtn">Show on map</button>
+        <button type="button" class="secondary" id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </form>
+  <datalist id="baseList"></datalist>
+</div>
+<script src="../vendor/geographiclib-geodesic-2.2.0.min.js"></script>
+<script src="range_core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const R = window.FaujiRange;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  let bases = [], byLabel = new Map();
+  let base = null;            // {name, lat, lon}
+  let places = [];            // [{name, lat, lon}]
+
+  const labelOf = b => b.name + ' (' + b.service + ')';
+  const post = (spec, partial, focus) => parent.postMessage({ type: 'range-show', spec, partial: !!partial, focus: !!focus }, location.origin);
+
+  // a typed value -> a point, or a reason it is not one
+  function resolve(value) {
+    const v = String(value || '').trim();
+    if (!v) return { empty: true };
+    const b = byLabel.get(v) || bases.find(x => x.name.toLowerCase() === v.toLowerCase());
+    if (b) return { point: { name: b.name, lat: b.lat, lon: b.lon }, base: b };
+    const c = R.parseCoords(v);
+    if (c) return { point: { name: c[0].toFixed(4) + ', ' + c[1].toFixed(4), lat: c[0], lon: c[1] } };
+    const some = bases.filter(x => x.name.toLowerCase().includes(v.toLowerCase())).slice(0, 3).map(x => x.name);
+    return { error: some.length ? 'Pick one from the list, for example ' + some.join(', ') + '.' : 'Not a base on the list, or coordinates such as 24.89, 66.94.' };
+  }
+  const where = p => Math.abs(p.lat).toFixed(4) + '°' + (p.lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(p.lon).toFixed(4) + '°' + (p.lon >= 0 ? 'E' : 'W');
+
+  function showBase() {
+    const m = $('basePicked');
+    m.classList.remove('bad');
+    m.textContent = base ? 'Starting point: ' + base.name + ' · ' + where(base) : '';
+  }
+  $('baseIn').addEventListener('change', () => {
+    const r = resolve($('baseIn').value);
+    if (r.empty) { base = null; showBase(); return; }
+    if (r.error) { base = null; $('basePicked').textContent = r.error; $('basePicked').classList.add('bad'); return; }
+    base = r.point; showBase(); update(true);
+  });
+
+  // ---------------- rings
+  function addRing(km, label, unit) {
+    if ($('rings').children.length >= R.MAX_RINGS) return;
+    const row = el('div', 'ring-row');
+    const i = $('rings').children.length + 1;
+    row.innerHTML = '<div class="row"><div class="f small"><label>Range</label><input type="number" class="r-val" min="1" step="any" inputmode="decimal" placeholder="e.g. 600"></div>' +
+      '<div class="f unit"><label>Unit</label><select class="r-unit"><option value="km">km</option><option value="nm">NM</option></select></div>' +
+      '<div class="f"><label>Label (optional)</label><input class="r-label" maxlength="80" placeholder="e.g. JF-17, two missiles, no refuelling"></div>' +
+      '<button type="button" class="rm-x" title="Remove this ring" aria-label="Remove this ring">×</button></div>';
+    row.querySelector('.r-val').setAttribute('aria-label', 'Range of ring ' + i);
+    row.querySelector('.r-label').setAttribute('aria-label', 'Label of ring ' + i);
+    if (km != null) row.querySelector('.r-val').value = unit === 'nm' ? +(km / R.KM_PER_NM).toFixed(3) : +(+km).toFixed(3);
+    if (unit) row.querySelector('.r-unit').value = unit;
+    if (label) row.querySelector('.r-label').value = label;
+    row.querySelector('.rm-x').onclick = () => { row.remove(); if (!$('rings').children.length) addRing(); syncRingBtn(); };
+    $('rings').appendChild(row);
+    syncRingBtn();
+  }
+  const syncRingBtn = () => { $('addRing').hidden = $('rings').children.length >= R.MAX_RINGS; };
+  $('addRing').onclick = () => addRing();
+  function readRings() {
+    const out = [];
+    [...$('rings').children].forEach((row, i) => {
+      const raw = row.querySelector('.r-val').value.trim();
+      if (!raw) return;
+      const v = Number(raw), unit = row.querySelector('.r-unit').value;
+      if (!isFinite(v) || v <= 0) throw new Error('Ring ' + (i + 1) + ': the range must be a number more than 0');
+      const km = unit === 'nm' ? v * R.KM_PER_NM : v;
+      const label = row.querySelector('.r-label').value.trim() || (R.fmtNum(v) + (unit === 'nm' ? ' NM' : ' km') + ' ring');
+      out.push({ label, radius_km: km });
+    });
+    return out;
+  }
+
+  // ---------------- places
+  function renderPlaces() {
+    const box = $('placeChips'); box.textContent = '';
+    places.forEach((p, i) => {
+      const c = el('span', 'pchip', p.name);
+      const x = el('button', '', '×'); x.type = 'button'; x.title = 'Remove ' + p.name; x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.onclick = () => { places.splice(i, 1); renderPlaces(); update(true); };
+      c.appendChild(x); box.appendChild(c);
+    });
+    $('addPlace').disabled = places.length >= R.MAX_PLACES;
+  }
+  function addPlace(p) {
+    if (places.length >= R.MAX_PLACES) { $('placeMsg').textContent = 'At most ' + R.MAX_PLACES + ' places.'; return false; }
+    if (places.some(q => Math.abs(q.lat - p.lat) < 1e-6 && Math.abs(q.lon - p.lon) < 1e-6)) { $('placeMsg').textContent = p.name + ' is already on the list.'; return false; }
+    places.push(p); renderPlaces(); $('placeMsg').textContent = ''; return true;
+  }
+  $('addPlace').onclick = () => {
+    const r = resolve($('placeIn').value);
+    const m = $('placeMsg'); m.classList.remove('bad');
+    if (r.empty) return;
+    if (r.error) { m.textContent = r.error; m.classList.add('bad'); return; }
+    if (addPlace(r.point)) { $('placeIn').value = ''; update(true); }
+  };
+  $('placeIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('addPlace').click(); } });
+
+  // ---------------- show on the map
+  function currentSpec() {
+    const spec = { rings: readRings(), places: places.slice() };
+    if (base) { spec.base = base; spec.title = 'Range map: ' + base.name; }
+    if ($('unc').value) spec.uncertainty_pct = Number($('unc').value);
+    return spec;
+  }
+  // quiet: an automatic update after a change; shows the map as far as it goes and keeps the error line short
+  function update(quiet) {
+    const err = $('formErr'); err.textContent = '';
+    let spec;
+    try { spec = currentSpec(); } catch (e) { err.textContent = e.message; return; }
+    const full = spec.base && spec.rings.length;
+    try { R.normalizeSpec(spec, { partial: !full }); }
+    catch (e) { err.textContent = e.message; return; }
+    if (!full) {
+      if (!quiet) err.textContent = !spec.base ? 'Choose a starting base (type it, or click a dot on the map).' : 'Enter a range for at least one ring.';
+      post(spec, true);
+      return;
+    }
+    post(spec, false, !quiet);
+  }
+  $('form').addEventListener('submit', e => { e.preventDefault(); update(false); });
+  $('unc').addEventListener('change', () => update(true));
+  $('rings').addEventListener('change', () => update(true));
+  $('clearBtn').onclick = () => {
+    base = null; places = []; $('baseIn').value = ''; $('placeIn').value = ''; $('unc').value = '';
+    $('rings').textContent = ''; addRing(); showBase(); renderPlaces(); $('formErr').textContent = ''; $('placeMsg').textContent = '';
+    post({ rings: [], places: [] }, true);
+  };
+
+  // a point picked on the map (relayed by the side panel)
+  window.addEventListener('message', e => {
+    if (e.source !== parent || !e.data || e.data.type !== 'range-pick' || !e.data.point) return;
+    const p = e.data.point, b = bases.find(x => x.name === p.name);
+    if (e.data.role === 'base') { base = { name: p.name, lat: p.lat, lon: p.lon }; $('baseIn').value = b ? labelOf(b) : p.lat + ', ' + p.lon; showBase(); }
+    else addPlace({ name: p.name, lat: p.lat, lon: p.lon });
+    update(true);
+  });
+
+  // ---------------- start: the base list, then what was shown before (or a map opened from the chat)
+  function prefill() {
+    let spec = null;
+    try { spec = JSON.parse(sessionStorage.getItem('rangeMap') || 'null'); } catch (e) {}
+    try { spec = spec && R.normalizeSpec(spec, { partial: true }); } catch (e) { spec = null; }
+    if (spec && spec.base) {
+      base = spec.base;
+      const b = bases.find(x => x.name === base.name && Math.abs(x.lat - base.lat) < 1e-4);
+      $('baseIn').value = b ? labelOf(b) : base.lat + ', ' + base.lon;
+      showBase();
+    }
+    (spec && spec.rings.length ? spec.rings : [null]).forEach(r => r ? addRing(r.radius_km, r.label) : addRing());
+    if (spec) { places = spec.places.slice(); renderPlaces(); if (spec.uncertainty_pct) $('unc').value = String(spec.uncertainty_pct); }
+    if (!spec) post({ rings: [], places: [] }, true);          // show the map straight away, so a base can be clicked
+  }
+  fetch('data/bases.json').then(r => r.json()).then(d => {
+    bases = d.bases || [];
+    const list = $('baseList');
+    bases.forEach(b => { const o = document.createElement('option'); o.value = labelOf(b); byLabel.set(o.value, b); list.appendChild(o); });
+  }).catch(() => { $('basePicked').textContent = 'The base list could not be loaded: type coordinates instead.'; })
+    .finally(prefill);
+})();
+</script>
+</body></html>

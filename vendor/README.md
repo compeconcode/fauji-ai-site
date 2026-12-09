@@ -2,7 +2,7 @@
 
 Third-party libraries used by `chatbot_new.html`. They are kept here instead of being loaded from a CDN,
 so the page does not depend on outside sites. Files are unmodified builds from npm, except that the
-`sourceMappingURL` comment line was removed from two of them (the `.map` files are not included).
+`sourceMappingURL` comment line was removed from three of them (the `.map` files are not included).
 
 | File | Library | Version | License | Loaded |
 |---|---|---|---|---|
@@ -13,3 +13,5 @@ so the page does not depend on outside sites. Files are unmodified builds from n
 | `papaparse-5.7.1.min.js` | Papa Parse (CSV) | 5.7.1 | MIT | when a .csv/.tsv file is opened |
 | `read-excel-file-9.3.20.min.js` | read-excel-file (.xlsx) | 9.3.20 | MIT | when an .xlsx file is attached or opened |
 | `pdfjs/pdf-6.5.438.min.js`, `pdfjs/pdf.worker-6.5.438.min.js` | PDF.js (renamed from `.mjs` to `.js`) | 6.5.438 | Apache-2.0 | only on phones/tablets, to show PDFs |
+| `leaflet-1.9.4/leaflet.js`, `leaflet-1.9.4/leaflet.css` | Leaflet (interactive maps) | 1.9.4 | BSD-2-Clause (`leaflet-1.9.4/LICENSE.txt`) | in the Range map skill |
+| `geographiclib-geodesic-2.2.0.min.js` | GeographicLib geodesic (exact distances and rings on the WGS-84 Earth) | 2.2.0 | MIT (`geographiclib-geodesic-2.2.0.LICENSE.txt`) | always (small; map cards in the chat use it) |

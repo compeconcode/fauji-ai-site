@@ -1,0 +1,1882 @@
+{
+ "about": "Military air bases from public sources. Names: Wikipedia lists of Indian Air Force stations, Indian Navy bases, Pakistan Air Force bases and PLA Air Force airbases; CSIS ChinaPower for Tibet's dual-use airports. Coordinates: OurAirports (public domain), checked against Wikipedia. Built 8 Dec 2026. Open-source and approximate (airfield reference points).",
+ "bases": [
+  {
+   "name": "Adampur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 31.4338,
+   "lon": 75.7588,
+   "icao": "VIAX",
+   "airfield": "Adampur Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Adampur Airport"
+   ],
+   "wikipedia_diff_km": 0.19,
+   "id": "b001"
+  },
+  {
+   "name": "Agra AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 27.15798,
+   "lon": 77.96103,
+   "icao": "VIAG",
+   "airfield": "Agra Airport / Agra Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Agra Airport / Agra Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.06,
+   "id": "b002"
+  },
+  {
+   "name": "Ambala AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 30.3681,
+   "lon": 76.8167,
+   "icao": "",
+   "airfield": "Ambala Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Ambala Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.29,
+   "id": "b003"
+  },
+  {
+   "name": "Amritsar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 31.7096,
+   "lon": 74.7973,
+   "icao": "VIAR",
+   "airfield": "Sri Guru Ram Das Ji International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Sri Guru Ram Das Ji International Airport"
+   ],
+   "wikipedia_diff_km": 0.27,
+   "id": "b004"
+  },
+  {
+   "name": "Awantipur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 33.8766,
+   "lon": 74.9757,
+   "icao": "",
+   "airfield": "Awantipura Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Awantipura Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.0,
+   "id": "b005"
+  },
+  {
+   "name": "Bagdogra AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 26.6812,
+   "lon": 88.3286,
+   "icao": "VEBD",
+   "airfield": "Bagdogra Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bagdogra Airport"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b006"
+  },
+  {
+   "name": "Bakshi Ka Talab AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 26.9883,
+   "lon": 80.8931,
+   "icao": "",
+   "airfield": "Bakshi Ka Talab Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bakshi Ka Talab Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.17,
+   "id": "b007"
+  },
+  {
+   "name": "Bamrauli AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 25.4401,
+   "lon": 81.7339,
+   "icao": "VEAB",
+   "airfield": "Prayagraj Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Prayagraj Airport"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b008"
+  },
+  {
+   "name": "Barapani AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 25.7036,
+   "lon": 91.9787,
+   "icao": "VEBI",
+   "airfield": "Shillong Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Shillong Airport"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b009"
+  },
+  {
+   "name": "Bareilly AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 28.4221,
+   "lon": 79.4508,
+   "icao": "VIBY",
+   "airfield": "Bareilly Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bareilly Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.38,
+   "id": "b010"
+  },
+  {
+   "name": "Barrackpore AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 22.781,
+   "lon": 88.3592,
+   "icao": "",
+   "airfield": "Barrackpore Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Barrackpore Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.1,
+   "id": "b011"
+  },
+  {
+   "name": "Bathinda AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 30.2701,
+   "lon": 74.7558,
+   "icao": "VIBT",
+   "airfield": "Bhatinda Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bhatinda Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.21,
+   "id": "b012"
+  },
+  {
+   "name": "Begumpet AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Training Command)",
+   "lat": 17.4531,
+   "lon": 78.4676,
+   "icao": "VOHY",
+   "airfield": "Begumpet Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Begumpet Airport"
+   ],
+   "wikipedia_diff_km": 0.7,
+   "id": "b013"
+  },
+  {
+   "name": "Bhuj AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 23.2878,
+   "lon": 69.6702,
+   "icao": "VABJ",
+   "airfield": "Bhuj Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bhuj Airport"
+   ],
+   "wikipedia_diff_km": 0.02,
+   "id": "b014"
+  },
+  {
+   "name": "Bidar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Training Command)",
+   "lat": 17.9081,
+   "lon": 77.4871,
+   "icao": "VOBR",
+   "airfield": "Bidar Airport / Bidar Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bidar Airport / Bidar Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.14,
+   "id": "b015"
+  },
+  {
+   "name": "Bihta AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 25.59124,
+   "lon": 84.88312,
+   "icao": "VEBT",
+   "airfield": "Bihta Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Bihta Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.05,
+   "id": "b016"
+  },
+  {
+   "name": "Car Nicobar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Southern Air Command)",
+   "lat": 9.15306,
+   "lon": 92.81927,
+   "icao": "VOCX",
+   "airfield": "Car Nicobar Air Force Base",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Car Nicobar Air Force Base"
+   ],
+   "wikipedia_diff_km": 0.08,
+   "id": "b017"
+  },
+  {
+   "name": "Chabua AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 27.4622,
+   "lon": 95.1177,
+   "icao": "VECA",
+   "airfield": "Chabua Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Chabua Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.04,
+   "id": "b018"
+  },
+  {
+   "name": "Chakeri AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 26.4043,
+   "lon": 80.4101,
+   "icao": "",
+   "airfield": "Kanpur Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Kanpur Airport"
+   ],
+   "wikipedia_diff_km": 0.27,
+   "note": "ICAO code unsure: Wikipedia VICX, OurAirports VECX.",
+   "id": "b019"
+  },
+  {
+   "name": "Chandigarh AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 30.6735,
+   "lon": 76.7885,
+   "icao": "VICG",
+   "airfield": "Shaheed Bhagat Singh International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Shaheed Bhagat Singh International Airport"
+   ],
+   "wikipedia_diff_km": 0.31,
+   "id": "b020"
+  },
+  {
+   "name": "Darbhanga AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 26.1928,
+   "lon": 85.9169,
+   "icao": "VEDH",
+   "airfield": "Darbhanga Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Darbhanga Airport"
+   ],
+   "wikipedia_diff_km": 0.22,
+   "id": "b021"
+  },
+  {
+   "name": "Deesa AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 24.2679,
+   "lon": 72.2044,
+   "icao": "",
+   "airfield": "Deesa Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Deesa Airport"
+   ],
+   "wikipedia_diff_km": 0.02,
+   "id": "b022"
+  },
+  {
+   "name": "Dundigal AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Training Command)",
+   "lat": 17.6272,
+   "lon": 78.4034,
+   "icao": "",
+   "airfield": "Dundigul Air Force Academy",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Dundigul Air Force Academy"
+   ],
+   "wikipedia_diff_km": 0.22,
+   "id": "b023"
+  },
+  {
+   "name": "Gorakhpur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 26.7397,
+   "lon": 83.4497,
+   "icao": "VEGK",
+   "airfield": "Gorakhpur Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Gorakhpur Airport"
+   ],
+   "wikipedia_diff_km": 0.04,
+   "id": "b024"
+  },
+  {
+   "name": "Gwalior AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Central Air Command)",
+   "lat": 26.2933,
+   "lon": 78.2278,
+   "icao": "VIGR",
+   "airfield": "Gwalior Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Gwalior Airport"
+   ],
+   "wikipedia_diff_km": 0.0,
+   "id": "b025"
+  },
+  {
+   "name": "Hakimpet AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Training Command)",
+   "lat": 17.5535,
+   "lon": 78.5249,
+   "icao": "",
+   "airfield": "Hakimpet Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Hakimpet Airport"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b026"
+  },
+  {
+   "name": "Halwara AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 30.7485,
+   "lon": 75.6298,
+   "icao": "VIHX",
+   "airfield": "Halwara International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Halwara International Airport"
+   ],
+   "wikipedia_diff_km": 0.33,
+   "id": "b027"
+  },
+  {
+   "name": "Hasimara AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 26.6983,
+   "lon": 89.3691,
+   "icao": "VEHX",
+   "airfield": "Hashimara Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Hashimara Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b028"
+  },
+  {
+   "name": "Hindon AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 28.7077,
+   "lon": 77.3589,
+   "icao": "VIDX",
+   "airfield": "Hindon Airport / Hindon Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Hindon Airport / Hindon Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.04,
+   "id": "b029"
+  },
+  {
+   "name": "Jaisalmer AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 26.8887,
+   "lon": 70.865,
+   "icao": "VIJR",
+   "airfield": "Jaisalmer Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Jaisalmer Airport"
+   ],
+   "wikipedia_diff_km": 0.08,
+   "id": "b030"
+  },
+  {
+   "name": "Jammu AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 32.68885,
+   "lon": 74.83815,
+   "icao": "VIJU",
+   "airfield": "Jammu Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Jammu Airport"
+   ],
+   "wikipedia_diff_km": 0.07,
+   "id": "b031"
+  },
+  {
+   "name": "Jamnagar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 22.4655,
+   "lon": 70.0126,
+   "icao": "VAJM",
+   "airfield": "Jamnagar Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Jamnagar Airport"
+   ],
+   "wikipedia_diff_km": 0.16,
+   "id": "b032"
+  },
+  {
+   "name": "Jodhpur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 26.2511,
+   "lon": 73.0489,
+   "icao": "VIJO",
+   "airfield": "Jodhpur Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Jodhpur Airport"
+   ],
+   "wikipedia_diff_km": 0.09,
+   "id": "b033"
+  },
+  {
+   "name": "Jorhat AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 26.73046,
+   "lon": 94.17542,
+   "icao": "VEJT",
+   "airfield": "Jorhat Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Jorhat Airport"
+   ],
+   "wikipedia_diff_km": 0.13,
+   "id": "b034"
+  },
+  {
+   "name": "Kalaikunda AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 22.3395,
+   "lon": 87.2145,
+   "icao": "VEDX",
+   "airfield": "Kharagpur Airport / Kalaikunda Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Kharagpur Airport / Kalaikunda Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b035"
+  },
+  {
+   "name": "Kargil airfield",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force airfield (Ladakh)",
+   "lat": 34.5243,
+   "lon": 76.1559,
+   "icao": "",
+   "airfield": "Kargil Airport",
+   "sources": [
+    "Wikipedia: List of airports in Ladakh (IAF military airstrip)",
+    "OurAirports: Kargil Airport"
+   ],
+   "note": "Not on the list page; added from Wikipedia's list of Ladakh airports.",
+   "id": "b036"
+  },
+  {
+   "name": "Kumbhigram AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 24.9129,
+   "lon": 92.9787,
+   "icao": "VEKU",
+   "airfield": "Silchar Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Silchar Airport"
+   ],
+   "wikipedia_diff_km": 0.02,
+   "id": "b037"
+  },
+  {
+   "name": "Leh AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 34.1359,
+   "lon": 77.5465,
+   "icao": "VILH",
+   "airfield": "Leh Kushok Bakula Rimpochee Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Leh Kushok Bakula Rimpochee Airport"
+   ],
+   "wikipedia_diff_km": 0.15,
+   "id": "b038"
+  },
+  {
+   "name": "Lohegaon AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 18.5821,
+   "lon": 73.9197,
+   "icao": "VAPO",
+   "airfield": "Pune International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Pune International Airport"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b039"
+  },
+  {
+   "name": "Makarpura AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 22.3362,
+   "lon": 73.2263,
+   "icao": "VABO",
+   "airfield": "Vadodara International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Vadodara International Airport"
+   ],
+   "wikipedia_diff_km": 1.03,
+   "id": "b040"
+  },
+  {
+   "name": "Mohanbari AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 27.4839,
+   "lon": 95.0169,
+   "icao": "VEMN",
+   "airfield": "Dibrugarh Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Dibrugarh Airport"
+   ],
+   "wikipedia_diff_km": 0.6,
+   "id": "b041"
+  },
+  {
+   "name": "Mountain Shadow AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 26.10665,
+   "lon": 91.58523,
+   "icao": "VEGT",
+   "airfield": "Lokpriya Gopinath Bordoloi International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Lokpriya Gopinath Bordoloi International Airport"
+   ],
+   "wikipedia_diff_km": 0.08,
+   "id": "b042"
+  },
+  {
+   "name": "Nagpur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Maintenance Command)",
+   "lat": 21.0922,
+   "lon": 79.0472,
+   "icao": "VANP",
+   "airfield": "Dr. Babasaheb Ambedkar International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Dr. Babasaheb Ambedkar International Airport"
+   ],
+   "wikipedia_diff_km": 0.04,
+   "id": "b043"
+  },
+  {
+   "name": "Nal-Bikaner AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 28.0706,
+   "lon": 73.2072,
+   "icao": "VIBK",
+   "airfield": "Nal Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Nal Airport"
+   ],
+   "wikipedia_diff_km": 0.22,
+   "id": "b044"
+  },
+  {
+   "name": "Naliya AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 23.2223,
+   "lon": 68.8913,
+   "icao": "",
+   "airfield": "Naliya Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Naliya Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.93,
+   "id": "b045"
+  },
+  {
+   "name": "Nyoma AFS (Mudh)",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station",
+   "lat": 33.16913,
+   "lon": 78.72971,
+   "icao": "",
+   "airfield": "Nyoma Airstrip",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Nyoma Airstrip"
+   ],
+   "note": "Wikipedia gives no coordinates; OurAirports' Nyoma airstrip used.",
+   "id": "b046"
+  },
+  {
+   "name": "Ojhar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Maintenance Command)",
+   "lat": 20.1191,
+   "lon": 73.9129,
+   "icao": "VAOZ",
+   "airfield": "Nashik International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Nashik International Airport"
+   ],
+   "wikipedia_diff_km": 0.08,
+   "id": "b047"
+  },
+  {
+   "name": "Palam AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 28.55563,
+   "lon": 77.09519,
+   "icao": "VIDP",
+   "airfield": "Indira Gandhi International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Indira Gandhi International Airport"
+   ],
+   "wikipedia_diff_km": 2.76,
+   "id": "b048"
+  },
+  {
+   "name": "Panagarh AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 23.4743,
+   "lon": 87.4275,
+   "icao": "",
+   "airfield": "Panagarh Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Panagarh Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.02,
+   "id": "b049"
+  },
+  {
+   "name": "Pathankot AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 32.23361,
+   "lon": 75.63444,
+   "icao": "VIPK",
+   "airfield": "Pathankot Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Pathankot Airport"
+   ],
+   "wikipedia_diff_km": 0.39,
+   "id": "b050"
+  },
+  {
+   "name": "Phalodi AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 27.10487,
+   "lon": 72.21289,
+   "icao": "",
+   "airfield": "Phalodi Air Force Station",
+   "sources": [
+    "Wikipedia: Phalodi Air Force Station",
+    "OurAirports: Phalodi Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.17,
+   "note": "The list page's point is the small civil Phalodi airstrip, 17 km east; the station's own Wikipedia page and OurAirports agree on this one.",
+   "id": "b051"
+  },
+  {
+   "name": "Port Blair AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Southern Air Command)",
+   "lat": 11.64019,
+   "lon": 92.72902,
+   "icao": "VOPB",
+   "airfield": "Veer Savarkar International Airport / INS Utkrosh",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Veer Savarkar International Airport / INS Utkrosh"
+   ],
+   "wikipedia_diff_km": 0.13,
+   "id": "b052"
+  },
+  {
+   "name": "Purnea AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 25.7596,
+   "lon": 87.41,
+   "icao": "",
+   "airfield": "Purnea Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Purnea Airport"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b053"
+  },
+  {
+   "name": "Sarsawa AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 29.9943,
+   "lon": 77.42456,
+   "icao": "",
+   "airfield": "Sarsawa Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Sarsawa Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.59,
+   "id": "b054"
+  },
+  {
+   "name": "Sirsa AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 29.5606,
+   "lon": 75.0061,
+   "icao": "",
+   "airfield": "Sirsa Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Sirsa Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.25,
+   "id": "b055"
+  },
+  {
+   "name": "Srinagar AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 33.9871,
+   "lon": 74.7742,
+   "icao": "VISR",
+   "airfield": "Srinagar International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Srinagar International Airport"
+   ],
+   "wikipedia_diff_km": 1.15,
+   "id": "b056"
+  },
+  {
+   "name": "Sulur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Southern Air Command)",
+   "lat": 11.0136,
+   "lon": 77.1597,
+   "icao": "",
+   "airfield": "Coimbatore Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Coimbatore Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.0,
+   "id": "b057"
+  },
+  {
+   "name": "Suratgarh AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 29.3878,
+   "lon": 73.9039,
+   "icao": "",
+   "airfield": "Suratgarh New Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Suratgarh New Airport"
+   ],
+   "wikipedia_diff_km": 0.0,
+   "id": "b058"
+  },
+  {
+   "name": "Tambaram AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Southern Air Command)",
+   "lat": 12.9072,
+   "lon": 80.1219,
+   "icao": "",
+   "airfield": "Tambaram Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Tambaram Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.09,
+   "id": "b059"
+  },
+  {
+   "name": "Tezpur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Eastern Air Command)",
+   "lat": 26.7091,
+   "lon": 92.7847,
+   "icao": "VETZ",
+   "airfield": "Tezpur Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Tezpur Airport"
+   ],
+   "wikipedia_diff_km": 0.43,
+   "id": "b060"
+  },
+  {
+   "name": "Thanjavur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Southern Air Command)",
+   "lat": 10.72383,
+   "lon": 79.10946,
+   "icao": "VOTJ",
+   "airfield": "Thanjavur Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Thanjavur Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.9,
+   "id": "b061"
+  },
+  {
+   "name": "Thoise AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force airfield (Ladakh)",
+   "lat": 34.6526,
+   "lon": 77.3758,
+   "icao": "",
+   "airfield": "Thoise Airport",
+   "sources": [
+    "Wikipedia: Thoise Air Force Station",
+    "OurAirports: Thoise Airport"
+   ],
+   "wikipedia_diff_km": 0.48,
+   "note": "Not on the list page; added from its own Wikipedia page.",
+   "id": "b062"
+  },
+  {
+   "name": "Udhampur AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Western Air Command)",
+   "lat": 32.90215,
+   "lon": 75.15571,
+   "icao": "",
+   "airfield": "Udhampur Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Udhampur Air Force Station"
+   ],
+   "wikipedia_diff_km": 1.04,
+   "id": "b063"
+  },
+  {
+   "name": "Uttarlai AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (South Western Air Command)",
+   "lat": 25.813,
+   "lon": 71.4823,
+   "icao": "",
+   "airfield": "Uttarlai Airport",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Uttarlai Airport"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b064"
+  },
+  {
+   "name": "Yelahanka AFS",
+   "country": "India",
+   "service": "Indian Air Force",
+   "role": "Air Force station (Training Command)",
+   "lat": 13.1355,
+   "lon": 77.606,
+   "icao": "",
+   "airfield": "Yelahanka Air Force Station",
+   "sources": [
+    "Wikipedia: List of Indian Air Force stations",
+    "OurAirports: Yelahanka Air Force Station"
+   ],
+   "wikipedia_diff_km": 0.06,
+   "id": "b065"
+  },
+  {
+   "name": "INS Baaz, Campbell Bay",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 7.01304,
+   "lon": 93.9228,
+   "icao": "",
+   "airfield": "Campbell Bay Airport / INS Baaz",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: Campbell Bay Airport / INS Baaz"
+   ],
+   "id": "b066"
+  },
+  {
+   "name": "INS Dega, Visakhapatnam",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 17.72351,
+   "lon": 83.22773,
+   "icao": "VOVZ",
+   "airfield": "INS Dega Airport (visakhapatnam international airport)",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: INS Dega Airport (visakhapatnam international airport)"
+   ],
+   "id": "b067"
+  },
+  {
+   "name": "INS Garuda, Kochi",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 9.94606,
+   "lon": 76.27195,
+   "icao": "",
+   "airfield": "INS Garuda / Willingdon Island Naval Air Station",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: INS Garuda / Willingdon Island Naval Air Station"
+   ],
+   "id": "b068"
+  },
+  {
+   "name": "INS Hansa, Dabolim",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 15.38006,
+   "lon": 73.83333,
+   "icao": "VOGO",
+   "airfield": "Goa Dabolim International Airport",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: Goa Dabolim International Airport"
+   ],
+   "id": "b069"
+  },
+  {
+   "name": "INS Kohassa, Diglipur",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 13.23632,
+   "lon": 93.04973,
+   "icao": "",
+   "airfield": "INS Kohassa",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: INS Kohassa"
+   ],
+   "id": "b070"
+  },
+  {
+   "name": "INS Parundu, Uchipuli",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 9.32509,
+   "lon": 78.9715,
+   "icao": "",
+   "airfield": "Ramnad Naval Air Station",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: Ramnad Naval Air Station"
+   ],
+   "id": "b071"
+  },
+  {
+   "name": "INS Rajali, Arakkonam",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station",
+   "lat": 13.0712,
+   "lon": 79.6912,
+   "icao": "",
+   "airfield": "INS Rajali / Arakkonam Naval Air Station",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: INS Rajali / Arakkonam Naval Air Station"
+   ],
+   "id": "b072"
+  },
+  {
+   "name": "INS Shikra, Mumbai",
+   "country": "India",
+   "service": "Indian Navy",
+   "role": "Naval air station (helicopters)",
+   "lat": 18.91335,
+   "lon": 72.82921,
+   "icao": "",
+   "airfield": "Shikra Naval Helibase",
+   "sources": [
+    "Wikipedia: List of Indian Navy bases",
+    "OurAirports: Shikra Naval Helibase"
+   ],
+   "id": "b073"
+  },
+  {
+   "name": "PAF Academy Asghar Khan, Risalpur",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Northern Air Command)",
+   "lat": 34.0811,
+   "lon": 71.9726,
+   "icao": "",
+   "airfield": "Risalpur Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Risalpur Air Base"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b074"
+  },
+  {
+   "name": "PAF Base Bahawalpur",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 29.3481,
+   "lon": 71.718,
+   "icao": "OPBW",
+   "airfield": "Bahawalpur Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Bahawalpur Airport"
+   ],
+   "wikipedia_diff_km": 1.29,
+   "id": "b075"
+  },
+  {
+   "name": "PAF Base Bholari",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Southern Air Command)",
+   "lat": 25.24382,
+   "lon": 68.03705,
+   "icao": "",
+   "airfield": "PAF Bholari",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: PAF Bholari"
+   ],
+   "wikipedia_diff_km": 0.11,
+   "id": "b076"
+  },
+  {
+   "name": "PAF Base Chandhar, Gujranwala",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 32.0778,
+   "lon": 73.7902,
+   "icao": "",
+   "airfield": "Chandhar Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Chandhar Airport"
+   ],
+   "wikipedia_diff_km": 0.21,
+   "id": "b077"
+  },
+  {
+   "name": "PAF Base Faisal, Karachi",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Southern Air Command)",
+   "lat": 24.8742,
+   "lon": 67.1185,
+   "icao": "",
+   "airfield": "Faisal Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Faisal Air Base"
+   ],
+   "wikipedia_diff_km": 0.55,
+   "id": "b078"
+  },
+  {
+   "name": "PAF Base Gwadar (old site)",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 25.23298,
+   "lon": 62.32874,
+   "icao": "OPGD",
+   "airfield": "Gwadar International Airport (Old)",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Gwadar International Airport (Old)"
+   ],
+   "wikipedia_diff_km": 0.9,
+   "id": "b079"
+  },
+  {
+   "name": "PAF Base Islamabad",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Northern Air Command)",
+   "lat": 33.549,
+   "lon": 72.82566,
+   "icao": "OPIS",
+   "airfield": "Islamabad International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Islamabad International Airport"
+   ],
+   "wikipedia_diff_km": 1.44,
+   "id": "b080"
+  },
+  {
+   "name": "PAF Base Karachi",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 24.9065,
+   "lon": 67.1608,
+   "icao": "OPKC",
+   "airfield": "Jinnah International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Jinnah International Airport"
+   ],
+   "wikipedia_diff_km": 1.29,
+   "id": "b081"
+  },
+  {
+   "name": "PAF Base Lahore",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 31.5216,
+   "lon": 74.4036,
+   "icao": "OPLA",
+   "airfield": "Allama Iqbal International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Allama Iqbal International Airport"
+   ],
+   "wikipedia_diff_km": 1.11,
+   "id": "b082"
+  },
+  {
+   "name": "PAF Base M.M. Alam, Mianwali",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Northern Air Command)",
+   "lat": 32.5631,
+   "lon": 71.5707,
+   "icao": "OPMI",
+   "airfield": "Mianwali Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Mianwali Air Base"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b083"
+  },
+  {
+   "name": "PAF Base Masroor, Karachi",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Southern Air Command)",
+   "lat": 24.8936,
+   "lon": 66.9388,
+   "icao": "",
+   "airfield": "Masroor Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Masroor Air Base"
+   ],
+   "wikipedia_diff_km": 0.01,
+   "id": "b084"
+  },
+  {
+   "name": "PAF Base Minhas, Kamra",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Northern Air Command)",
+   "lat": 33.8691,
+   "lon": 72.4009,
+   "icao": "",
+   "airfield": "Minhas Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Minhas Air Base"
+   ],
+   "wikipedia_diff_km": 0.02,
+   "id": "b085"
+  },
+  {
+   "name": "PAF Base Multan",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 30.2032,
+   "lon": 71.4191,
+   "icao": "OPMT",
+   "airfield": "Multan International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Multan International Airport"
+   ],
+   "wikipedia_diff_km": 0.52,
+   "id": "b086"
+  },
+  {
+   "name": "PAF Base Murid, Chakwal",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Northern Air Command)",
+   "lat": 32.90962,
+   "lon": 72.77389,
+   "icao": "",
+   "airfield": "PAF Murid Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: PAF Murid Air Base"
+   ],
+   "wikipedia_diff_km": 0.04,
+   "id": "b087"
+  },
+  {
+   "name": "PAF Base Mushaf, Sargodha",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Central Air Command)",
+   "lat": 32.0486,
+   "lon": 72.665,
+   "icao": "OPSR",
+   "airfield": "Mushaf Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Mushaf Air Base"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b088"
+  },
+  {
+   "name": "PAF Base Nawabshah, Shaheed Benazirabad",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 26.2194,
+   "lon": 68.3901,
+   "icao": "OPNH",
+   "airfield": "Shaheed Benazirabad Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Shaheed Benazirabad Airport"
+   ],
+   "wikipedia_diff_km": 1.17,
+   "id": "b089"
+  },
+  {
+   "name": "PAF Base Nur Khan, Rawalpindi",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Northern Air Command)",
+   "lat": 33.6167,
+   "lon": 73.0992,
+   "icao": "",
+   "airfield": "PAF Base Nur Khan (Benazir Bhutto International Airport)",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: PAF Base Nur Khan (Benazir Bhutto International Airport)"
+   ],
+   "wikipedia_diff_km": 0.09,
+   "id": "b090"
+  },
+  {
+   "name": "PAF Base Pasni",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 25.2905,
+   "lon": 63.3451,
+   "icao": "OPPI",
+   "airfield": "Pasni Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Pasni Airport"
+   ],
+   "wikipedia_diff_km": 0.41,
+   "id": "b091"
+  },
+  {
+   "name": "PAF Base Peshawar",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Northern Air Command)",
+   "lat": 33.9939,
+   "lon": 71.5146,
+   "icao": "OPPS",
+   "airfield": "Bacha Khan International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Bacha Khan International Airport"
+   ],
+   "wikipedia_diff_km": 1.32,
+   "id": "b092"
+  },
+  {
+   "name": "PAF Base Qadri, Skardu",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Northern Air Command)",
+   "lat": 35.33866,
+   "lon": 75.53865,
+   "icao": "OPSD",
+   "airfield": "Skardu International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Skardu International Airport"
+   ],
+   "wikipedia_diff_km": 1.51,
+   "id": "b093",
+   "note": "Skardu is in Gilgit-Baltistan, which India's official map shows as part of India (under Pakistan's control)."
+  },
+  {
+   "name": "PAF Base Rafiqui, Shorkot",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Central Air Command)",
+   "lat": 30.7581,
+   "lon": 72.2825,
+   "icao": "",
+   "airfield": "Rafiqui Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Rafiqui Air Base"
+   ],
+   "wikipedia_diff_km": 0.0,
+   "id": "b094"
+  },
+  {
+   "name": "PAF Base Rahimyar Khan",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 28.3839,
+   "lon": 70.2796,
+   "icao": "OPRK",
+   "airfield": "Shaikh Zaid Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Shaikh Zaid Airport"
+   ],
+   "wikipedia_diff_km": 1.25,
+   "id": "b095"
+  },
+  {
+   "name": "PAF Base Risalewala, Faisalabad",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 31.36492,
+   "lon": 72.99532,
+   "icao": "OPFA",
+   "airfield": "Faisalabad International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Faisalabad International Airport"
+   ],
+   "wikipedia_diff_km": 0.97,
+   "id": "b096"
+  },
+  {
+   "name": "PAF Base Samungli, Quetta",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Southern Air Command)",
+   "lat": 30.2514,
+   "lon": 66.9378,
+   "icao": "OPQT",
+   "airfield": "Quetta International Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Quetta International Airport"
+   ],
+   "wikipedia_diff_km": 0.99,
+   "id": "b097"
+  },
+  {
+   "name": "PAF Base Shahbaz, Jacobabad",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base (Southern Air Command)",
+   "lat": 28.2842,
+   "lon": 68.4497,
+   "icao": "OPJA",
+   "airfield": "Shahbaz Air Base",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Shahbaz Air Base"
+   ],
+   "wikipedia_diff_km": 0.06,
+   "id": "b098"
+  },
+  {
+   "name": "PAF Base Sindhri, Mirpur Khas",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 25.6828,
+   "lon": 69.0728,
+   "icao": "OPMP",
+   "airfield": "Sindhri Tharparkar Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Sindhri Tharparkar Airport"
+   ],
+   "wikipedia_diff_km": 1.23,
+   "id": "b099"
+  },
+  {
+   "name": "PAF Base Sukkur",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 27.722,
+   "lon": 68.7917,
+   "icao": "OPSK",
+   "airfield": "Begum Nusrat Bhutto International Airport Sukkur",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Begum Nusrat Bhutto International Airport Sukkur"
+   ],
+   "wikipedia_diff_km": 0.33,
+   "id": "b100"
+  },
+  {
+   "name": "PAF Base Talhar, Badin",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Southern Air Command)",
+   "lat": 24.8415,
+   "lon": 68.8384,
+   "icao": "OPTH",
+   "airfield": "Talhar Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Talhar Airport"
+   ],
+   "wikipedia_diff_km": 1.38,
+   "id": "b101"
+  },
+  {
+   "name": "PAF Base Vehari",
+   "country": "Pakistan",
+   "service": "Pakistan Air Force",
+   "role": "Air base, no resident flying units (Central Air Command)",
+   "lat": 30.0914,
+   "lon": 72.1538,
+   "icao": "",
+   "airfield": "Vehari Airport",
+   "sources": [
+    "Wikipedia: List of Pakistan Air Force bases",
+    "OurAirports: Vehari Airport"
+   ],
+   "wikipedia_diff_km": 1.25,
+   "id": "b102"
+  },
+  {
+   "name": "Mangshi Air Base",
+   "country": "China",
+   "service": "PLA Air Force",
+   "role": "Military air base, Yunnan",
+   "lat": 24.4011,
+   "lon": 98.5317,
+   "icao": "ZPMS",
+   "airfield": "Dehong Mangshi International Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Dehong Mangshi International Airport"
+   ],
+   "wikipedia_diff_km": 0.21,
+   "id": "b103"
+  },
+  {
+   "name": "Yunnanyi Airport",
+   "country": "China",
+   "service": "PLA Air Force",
+   "role": "Military air base, Yunnan",
+   "lat": 25.4453,
+   "lon": 100.735,
+   "icao": "",
+   "airfield": "Xiangyun Midu Air Base",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Xiangyun Midu Air Base"
+   ],
+   "wikipedia_diff_km": 0.21,
+   "id": "b104"
+  },
+  {
+   "name": "Aksu (Wensu)",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Xinjiang",
+   "lat": 41.2625,
+   "lon": 80.2917,
+   "icao": "ZWAK",
+   "airfield": "Aksu Hongqipo Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Aksu Hongqipo Airport"
+   ],
+   "wikipedia_diff_km": 0.2,
+   "id": "b105"
+  },
+  {
+   "name": "Burang (Ngari Pulan)",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport (new), Tibet",
+   "lat": 30.3979,
+   "lon": 81.13317,
+   "icao": "ZUPL",
+   "airfield": "Ali Pulan Airport",
+   "sources": [
+    "CSIS ChinaPower: China's infrastructure along its western borders",
+    "OurAirports: Ali Pulan Airport"
+   ],
+   "id": "b106"
+  },
+  {
+   "name": "Damxung Air Base",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Air base, Tibet",
+   "lat": 30.48627,
+   "lon": 91.08256,
+   "icao": "",
+   "airfield": "Damxung Air Base",
+   "sources": [
+    "OurAirports: Damxung Air Base"
+   ],
+   "id": "b107"
+  },
+  {
+   "name": "Hotan (Hetian)",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Xinjiang",
+   "lat": 37.0385,
+   "lon": 79.8649,
+   "icao": "ZWTN",
+   "airfield": "Hotan Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Hotan Airport"
+   ],
+   "wikipedia_diff_km": 0.33,
+   "id": "b108"
+  },
+  {
+   "name": "Kashgar (Kashi)",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Xinjiang",
+   "lat": 39.54227,
+   "lon": 76.02023,
+   "icao": "ZWSH",
+   "airfield": "Kashgar Laining International Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Kashgar Laining International Airport"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b109"
+  },
+  {
+   "name": "Korla",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Xinjiang",
+   "lat": 41.61498,
+   "lon": 86.14082,
+   "icao": "ZWKL",
+   "airfield": "Korla Licheng Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Korla Licheng Airport"
+   ],
+   "wikipedia_diff_km": 0.07,
+   "id": "b110"
+  },
+  {
+   "name": "Lhasa Gonggar",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Tibet",
+   "lat": 29.298,
+   "lon": 90.91195,
+   "icao": "ZULS",
+   "airfield": "Lhasa Gonggar International Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Lhasa Gonggar International Airport"
+   ],
+   "wikipedia_diff_km": 0.03,
+   "id": "b111"
+  },
+  {
+   "name": "Lhuntse (Shannan Longzi)",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport (new), Tibet",
+   "lat": 28.42242,
+   "lon": 92.34808,
+   "icao": "ZUSH",
+   "airfield": "Shannan Longzi Airport",
+   "sources": [
+    "CSIS ChinaPower: China's infrastructure along its western borders",
+    "OurAirports: Shannan Longzi Airport"
+   ],
+   "id": "b112"
+  },
+  {
+   "name": "Malan Air Base",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Air base, Xinjiang",
+   "lat": 42.18062,
+   "lon": 87.18678,
+   "icao": "",
+   "airfield": "Malan Air Base",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Malan Air Base"
+   ],
+   "wikipedia_diff_km": 0.41,
+   "id": "b113"
+  },
+  {
+   "name": "Ngari Gunsa",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Tibet",
+   "lat": 32.09794,
+   "lon": 80.05397,
+   "icao": "ZUAL",
+   "airfield": "Ngari Gunsa Airport",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Ngari Gunsa Airport"
+   ],
+   "wikipedia_diff_km": 0.69,
+   "id": "b114"
+  },
+  {
+   "name": "Nyingchi Mainling",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport, Tibet",
+   "lat": 29.3033,
+   "lon": 94.3353,
+   "icao": "ZUNZ",
+   "airfield": "Nyingchi Mainling Airport",
+   "sources": [
+    "CSIS ChinaPower: China's infrastructure along its western borders",
+    "OurAirports: Nyingchi Mainling Airport"
+   ],
+   "id": "b115"
+  },
+  {
+   "name": "Qamdo Bangda",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport, Tibet",
+   "lat": 30.5536,
+   "lon": 97.1083,
+   "icao": "ZUBD",
+   "airfield": "Qamdo Bangda Airport",
+   "sources": [
+    "CSIS ChinaPower: China's infrastructure along its western borders",
+    "OurAirports: Qamdo Bangda Airport"
+   ],
+   "id": "b116"
+  },
+  {
+   "name": "Shigatse Peace",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport and air base, Tibet",
+   "lat": 29.35088,
+   "lon": 89.29916,
+   "icao": "ZURK",
+   "airfield": "Xigaze Peace Airport / Shigatse Air Base",
+   "sources": [
+    "Wikipedia: List of PLAAF airbases",
+    "OurAirports: Xigaze Peace Airport / Shigatse Air Base"
+   ],
+   "wikipedia_diff_km": 1.38,
+   "id": "b117"
+  },
+  {
+   "name": "Shigatse Tingri",
+   "country": "China",
+   "service": "PLA Air Force / dual-use",
+   "role": "Dual-use airport (new), Tibet",
+   "lat": 28.60457,
+   "lon": 86.798,
+   "icao": "ZUDR",
+   "airfield": "Shigatse Tingri Airport",
+   "sources": [
+    "CSIS ChinaPower: China's infrastructure along its western borders",
+    "OurAirports: Shigatse Tingri Airport"
+   ],
+   "id": "b118"
+  }
+ ]
+}
