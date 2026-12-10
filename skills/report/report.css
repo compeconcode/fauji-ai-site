@@ -1,0 +1,69 @@
+/* fauji.ai reports: the JF-17 template, printed by the browser (Chrome's "Save as PDF").
+   Page header and footer are CSS page-margin boxes (Chrome and Edge 131+); report.js fills in their text.
+   FaujiSans is DejaVu Sans (renamed subset, see fonts/LICENSE.txt), so a report prints the same on every computer. */
+@font-face { font-family: FaujiSans; font-weight: 400; font-style: normal; src: url(fonts/FaujiSans-Regular.woff2) format("woff2"); }
+@font-face { font-family: FaujiSans; font-weight: 700; font-style: normal; src: url(fonts/FaujiSans-Bold.woff2) format("woff2"); }
+@font-face { font-family: FaujiSans; font-weight: 400; font-style: italic; src: url(fonts/FaujiSans-Oblique.woff2) format("woff2"); }
+@font-face { font-family: FaujiSans; font-weight: 700; font-style: italic; src: url(fonts/FaujiSans-BoldOblique.woff2) format("woff2"); }
+
+@page { size: A4; margin: 17mm 17mm 16mm 18mm; }
+/* page 1 has no margin at all (the cover pads itself instead): Chrome then leaves out its own date/title/address
+   header and footer on every page, whatever the print window's "Headers and footers" box says */
+@page :first { margin: 0; }
+
+:root {
+  --navy: #1c2b4a; --red: #b3202d; --grey: #66727f; --soft: #e9eef5; --edge: #c7d1dd;
+  --warm: #fdf4e0; --warm-edge: #dfc68e; --ink: #16191d;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.report { margin: 0; color: var(--ink); font-family: FaujiSans, "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 9.1pt; line-height: 1.5; }
+.report b, .report strong { font-weight: 700; }
+
+/* cover */
+.rp-label { color: var(--red); font-weight: 700; font-size: 8.4pt; letter-spacing: .02em; text-transform: uppercase; margin: 0 0 4pt; }
+.rp-title { color: var(--navy); font-size: 20.5pt; line-height: 1.22; font-weight: 700; margin: 0 0 7pt; }
+.rp-subtitle { color: var(--grey); font-size: 12pt; line-height: 1.35; margin: 0 0 12pt; }
+.rp-dateline { color: var(--grey); font-size: 6.9pt; margin: 0 0 22pt; }
+.rp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 3pt; margin: 0 0 26pt; }
+.rp-tile { background: var(--soft); border: 0.6pt solid var(--edge); padding: 7pt 8pt 8pt; min-height: 56pt; }
+.rp-tile-v { color: var(--navy); font-size: 18.5pt; font-weight: 700; line-height: 1.1; }
+.rp-tile-c { color: var(--grey); font-size: 7.4pt; line-height: 1.45; margin-top: 2pt; }
+.rp-disclaimer { background: var(--warm); border: 0.6pt solid var(--warm-edge); padding: 6pt 8pt; font-size: 7.8pt; line-height: 1.55; margin: 14pt 0 0; }
+
+/* body */
+.rp-h1 { color: var(--navy); font-size: 13.6pt; font-weight: 700; margin: 0 0 7pt; break-after: avoid; }
+.rp-h2 { color: var(--navy); font-size: 10.2pt; font-weight: 700; margin: 13pt 0 6pt; break-after: avoid; }
+.rp-p { margin: 0 0 6pt; }
+.rp-ol { margin: 0 0 8pt; padding-left: 16pt; }
+.rp-ol li { margin: 0 0 6.5pt; padding-left: 2pt; }
+.rp-ol li::marker { font-weight: 400; }
+.rp-ul { margin: 0 0 8pt; padding-left: 14pt; }
+.rp-ul li { margin: 0 0 4pt; }
+
+table.rp-table { width: 100%; border-collapse: collapse; font-size: 7.3pt; line-height: 1.4; margin: 2pt 0 2pt; break-inside: auto; }
+.rp-table th { background: #dfe6ef; color: var(--navy); font-weight: 700; text-align: left; padding: 3pt 4pt; border: 0.5pt solid var(--edge); }
+.rp-table td { padding: 3pt 4pt; border: 0.5pt solid var(--edge); vertical-align: top; }
+.rp-table tr { break-inside: avoid; }
+.rp-table td.num, .rp-table th.num { text-align: right; }
+.rp-table td.mark { text-align: center; }
+.rp-reach td:first-child { min-width: 32mm; }
+.rp-note { color: var(--grey); font-style: italic; font-size: 6.9pt; line-height: 1.45; margin: 2pt 0 8pt 4pt; }
+
+figure.rp-figure { margin: 4pt 0 10pt; break-inside: avoid; }
+.rp-figure svg { display: block; width: 100%; height: auto; border: 0.5pt solid #d5dbe2; }
+.rp-figure figcaption { color: var(--grey); font-style: italic; font-size: 7pt; line-height: 1.45; margin-top: 4pt; }
+
+.rp-error { border: 0.6pt solid var(--red); color: var(--red); padding: 5pt 7pt; font-size: 8pt; margin: 4pt 0 8pt; }
+
+/* boxes stop just inside the page edge, so their right-hand border is never clipped */
+.rp-tiles, .rp-disclaimer, table.rp-table, figure.rp-figure { width: calc(100% - 1.5pt); }
+
+/* on screen (the chat page's preview): grey desk, white A4 sheets; the page sets --fit to fit the sheets to the panel */
+@media screen {
+  html { zoom: var(--fit, 1); }
+  body.report { background: #e4e7eb; padding: 16px 0; }
+  .rp-sheet { width: 210mm; min-height: 297mm; margin: 0 auto 16px; background: #fff; padding: 17mm 17mm 16mm 18mm; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+  .rp-sheet.cover { padding-top: 38mm; }
+}
+@media print { .rp-sheet { padding: 0; } .rp-sheet.cover { padding: 38mm 17mm 0 18mm; } .rp-sheet + .rp-sheet { break-before: page; } }

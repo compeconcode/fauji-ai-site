@@ -1,0 +1,191 @@
+{
+  "v": 1,
+  "label": "Open-source technical assessment",
+  "title": "JF-17 Thunder: radius of action in the maritime strike and air intercept roles",
+  "subtitle": "An open-source engineering estimate for maritime air operations over the Arabian Sea",
+  "date": "19 November 2026",
+  "classification": "Unclassified",
+  "source_note": "open-source compilation",
+  "header_left": "JF-17 Thunder — radius of action, maritime strike and air intercept",
+  "header_right": "Unclassified · open-source estimate",
+  "key_numbers": [
+    {
+      "value": "≈596 km",
+      "caption": "Strike radius, 2× C-802AK, hi-lo-lo-hi, unrefuelled — to the launch point"
+    },
+    {
+      "value": "≈776 km",
+      "caption": "C-802AK reach from Masroor on that profile — Bombay High (758 km) inside, Mumbai (900 km) outside"
+    },
+    {
+      "value": "≈1,242 km",
+      "caption": "Intercept radius, Block III with 2× PL-15E and three drop tanks"
+    },
+    {
+      "value": "99 min",
+      "caption": "Time on a combat air patrol 400 km from base, same fit, with combat and landing reserves"
+    }
+  ],
+  "intro": {
+    "heading": "What this is",
+    "text": "A mission-by-mission estimate of how far the PAF’s JF-17 can fly with the weapons it actually carries: two anti-ship missiles for maritime strike, PL-15E/SD-10A for air defence. A fuel-burn model for each leg of the mission is calibrated against the published ferry range and checked against two other published figures. Every assumption is listed in Section 2 and Annex A; segment-by-segment fuel ledgers are in Annex B."
+  },
+  "disclaimer": "Unclassified; compiled entirely from open sources, with no flight manual or classified data. Figures are engineering estimates, good to roughly ±15–20%; radii are straight-line, ISA, nil wind. Ship and patrol positions on the maps are notional, and the maps do not depict authenticated international boundaries. The judgements are the author’s own and do not represent the official position of any organisation.",
+  "sections": [
+    {
+      "heading": "Bottom line",
+      "blocks": [
+        {
+          "type": "numbered",
+          "items": [
+            "**Maritime strike is fuel-limited, not payload-limited.** The two anti-ship missiles go on the inboard pylons, which are also the only wing pylons plumbed for fuel. That leaves the 800 L centreline tank: 2,962 kg of fuel, against 4,700 kg in the three-tank air-defence fit (37% less). Everything else follows from this.",
+            "**Unrefuelled strike radius from PAF Masroor, 2× C-802AK** (to the launch point): ≈596 km hi-lo-lo-hi with 150 km flown low each way; ≈860 km hi-hi-hi; ≈394 km all at low level. Add the missile’s ≈180 km for reach: ≈776, ≈1,040 and ≈574 km. CM-400AKG is ≈20–30 km shorter in radius but is launched high, so its reach is ≈1,009–1,079 km.",
+            "**Geography.** On the low-ingress profile the entire Gujarat coast (Naliya 272 km to Pipavav 644 km) and Bombay High (758 km) lie inside C-802AK reach. Mumbai (900 km) needs the high profile or a tanker. Goa (1,279 km) and Karwar (1,349 km) need two tanker contacts and a high profile.",
+            "**Low flying is expensive.** At 500 ft the jet burns ≈2.3 times as much fuel per kilometre as at 41,000 ft. Every extra 50 km flown low on each leg costs ≈75 km of radius.",
+            "**Air defence.** Block III with 2× PL-15E, 2× PL-10E and three tanks: intercept radius ≈1,242 km (≈1,328 km if the tanks are dropped). That reproduces the published 1,352 km “combat radius” within 2%. It can hold a combat air patrol 300 km out for ≈110 min, 400 km for ≈99 min, 600 km for ≈77 min. The four-PL-15E fit seen in PAF imagery keeps only the centreline tank: radius ≈636 km, ≈42 min at 300 km.",
+            "**Supersonic is a luxury.** 100 km at Mach 1.4 costs ≈1,009 kg, 43% of internal fuel, and cuts the three-tank radius from ≈1,242 to ≈844 km. Beyond the coast the JF-17 is in practice a subsonic interceptor.",
+            "**Threat to our high-value aircraft.** With a three-tank combat air patrol 400 km out, PL-15E (export range 145 km) reaches AEW&C, P-8I and tankers within ≈545 km of Karachi; pushed to 600 km, ≈745 km, for ≈77 min at a time.",
+            "**Tankers are the hinge.** Pakistan has four Il-78s. One top-off on the way out lifts the C-802AK strike radius to ≈931 km; top-offs both ways to ≈1,083 km (reach ≈1,263 km). Holding the tankers at risk collapses the outer rings, the same logic as the KJ-600 for a Fujian group.",
+            "**Confidence.** The biggest single uncertainty is the published ferry range used to calibrate the model: ±10% there moves the strike radius by ±100 km. Treat all radii as ±15–20%."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Key numbers"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Role and fit",
+            "Profile",
+            "Radius (km)",
+            "Reach / effect"
+          ],
+          "rows": [
+            [
+              "Strike: 2× C-802AK · 800 L tank · 2× PL-5EII",
+              "hi-lo-lo-hi, 150 km low each way",
+              "≈596 (≈500–700)",
+              "≈776 km to target"
+            ],
+            [
+              "",
+              "hi-hi-hi",
+              "≈860",
+              "≈1,040 km"
+            ],
+            [
+              "",
+              "lo-lo-lo",
+              "≈394",
+              "≈574 km"
+            ],
+            [
+              "",
+              "hi-lo-lo-hi + two Il-78 top-offs at 300 km",
+              "≈1,083",
+              "≈1,263 km"
+            ],
+            [
+              "Strike: 2× CM-400AKG · 800 L tank",
+              "hi-hi-hi (launched high)",
+              "≈829",
+              "≈1,009–1,079 km"
+            ],
+            [
+              "Air: 2× PL-15E · 2× PL-10E · 3 tanks",
+              "hi-hi-hi, 4 min combat",
+              "≈1,242 (1,328 tanks dropped)",
+              "CAP 110 / 99 / 77 min at 300 / 400 / 600 km"
+            ],
+            [
+              "Air: 4× PL-15E · 2× PL-10E · 800 L tank",
+              "hi-hi-hi, 4 min combat",
+              "≈636",
+              "CAP 42 / 30 min at 300 / 400 km"
+            ],
+            [
+              "Air: 2× PL-15E · 2× PL-10E · no tanks",
+              "scramble, 4 min combat",
+              "≈440",
+              "CAP 31 min at 200 km"
+            ]
+          ],
+          "note": "Radius: base to weapon-release or engagement point and back, landing with 400 kg. Reach: radius plus missile range (C-802AK 180 km; CM-400AKG 180–250 km)."
+        }
+      ]
+    },
+    {
+      "heading": "Launch radius and reach from PAF Masroor",
+      "new_page": true,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The map and table on this page were drawn by the website itself, from the numbers in the report. The rings are worked out point by point on the WGS-84 Earth, and the distances come from each place's coordinates."
+        },
+        {
+          "type": "range_map",
+          "base": {
+            "name": "PAF Masroor",
+            "lat": 24.894,
+            "lon": 66.939
+          },
+          "rings": [
+            {
+              "label": "Launch radius, hi-lo-lo-hi",
+              "radius_km": 596
+            },
+            {
+              "label": "C-802AK reach, hi-lo-lo-hi",
+              "radius_km": 776
+            },
+            {
+              "label": "C-802AK reach, hi-hi-hi",
+              "radius_km": 1040
+            },
+            {
+              "label": "Reach with two tanker top-offs",
+              "radius_km": 1263
+            }
+          ],
+          "places": [
+            {
+              "name": "Naliya (IAF)",
+              "lat": 23.2223,
+              "lon": 68.8913
+            },
+            {
+              "name": "Bhuj (IAF)",
+              "lat": 23.2878,
+              "lon": 69.6702
+            },
+            {
+              "name": "Jamnagar (IAF)",
+              "lat": 22.4655,
+              "lon": 70.0126
+            },
+            {
+              "name": "Mumbai (INS Shikra)",
+              "lat": 18.91335,
+              "lon": 72.82921
+            },
+            {
+              "name": "Pune (Lohegaon, IAF)",
+              "lat": 18.5821,
+              "lon": 73.9197
+            },
+            {
+              "name": "Goa (INS Hansa)",
+              "lat": 15.38006,
+              "lon": 73.83333
+            }
+          ],
+          "uncertainty_pct": 15,
+          "table": true,
+          "caption": "Launch radius and C-802AK reach from PAF Masroor, drawn by the website.",
+          "note": "It says nothing about whether a raid would get through. The JF-17 report's own tables use their own points, so their distances can differ by a few km."
+        }
+      ]
+    }
+  ]
+}
