@@ -203,6 +203,77 @@ body:has(#stopBtn:not(:disabled)) .msg.assistant .response:empty::after {
 .src-chip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .src-chip.uploaded { border-color: var(--green); color: var(--green); }
 
+/* sources from the new search (FAUJI_SEARCH=v2, see the server's frontend guide): the notes, then the sources in two
+   groups (governing doctrine, supporting evidence). Folded: one chip per source. "Show details", a chip, or a citation
+   in the answer unfold one card per source. */
+.src-notes { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-family: var(--sans); }
+.src-note { font-size: 13px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; overflow-wrap: anywhere;
+            background: #fdf4e0; color: #7a4a06; border: 1px solid rgba(180, 83, 9, .22); }
+html.dark .src-note { background: rgba(217, 119, 6, .14); color: #f1c98a; border-color: rgba(241, 201, 138, .22); }
+.sources.v2 { font-family: var(--sans); }
+.src-head { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin-bottom: 7px; font-size: 12px; color: var(--muted); }
+.src-head b { font-weight: 600; }
+.src-head .grow { flex: 1; }
+.src-toggle { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 8px; padding: 3px 10px;
+              font-size: 12px; cursor: pointer; }
+.src-toggle:hover { border-color: var(--muted); }
+.src-group + .src-group { margin-top: 9px; }
+.src-group-title { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 5px; }
+.sources.v2.open .src-chips, .sources.v2:not(.open) .src-cards { display: none; }
+.src-chip .pg { flex: none; color: var(--muted); }
+.src-cards { display: flex; flex-direction: column; gap: 8px; }
+.src-card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px 7px; font-size: 13px;
+            line-height: 1.45; overflow-wrap: anywhere; scroll-margin: 90px; outline: none; }
+.src-card.flash { animation: srcFlash 2.2s ease-out; }
+@keyframes srcFlash { 0%, 40% { box-shadow: 0 0 0 3px var(--green); border-color: var(--green); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.src-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.src-n { flex: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--surface-2); color: var(--muted);
+         font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.src-short { font-weight: 700; font-size: 14px; }
+.src-cited { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--green); white-space: nowrap; }
+.src-title { margin-top: 3px; }
+.src-where, .src-author { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.src-where .pdf { font-size: 11.5px; }
+.src-author { font-style: italic; }
+.src-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.src-badge { font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+             background: var(--bg); white-space: nowrap; }
+.src-badge.layer { color: var(--green); background: var(--green-soft); border-color: transparent; font-weight: 600; }
+.src-badge.foreign { color: #9a3412; background: #ffedd5; border-color: rgba(154, 52, 18, .3); font-weight: 700; }
+.src-badge.ose { color: #78350f; background: #fde68a; border-color: rgba(120, 53, 15, .3); font-weight: 700; }
+.src-badge.scan { color: #1e3a8a; background: #dbeafe; border-color: rgba(30, 58, 138, .25); }
+html.dark .src-badge.foreign { color: #fdba74; background: rgba(234, 88, 12, .16); border-color: rgba(253, 186, 116, .3); }
+html.dark .src-badge.ose { color: #fcd34d; background: rgba(217, 119, 6, .2); border-color: rgba(252, 211, 77, .3); }
+html.dark .src-badge.scan { color: #93c5fd; background: rgba(37, 99, 235, .16); border-color: rgba(147, 197, 253, .25); }
+.src-warn { margin-top: 6px; font-size: 12px; color: #b45309; }
+html.dark .src-warn { color: #f1b45a; }
+.src-snippet { margin-top: 7px; font-family: var(--serif); font-size: 14px; line-height: 1.55;
+               display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.src-full { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; background: var(--bg);
+            font-family: var(--serif); font-size: 14px; line-height: 1.6; white-space: pre-wrap; max-height: 420px; overflow: auto; }
+.src-full.is-table { white-space: normal; font-family: var(--sans); font-size: 13px; }
+.src-full.is-table table { border-collapse: collapse; margin: 0; }
+.src-full.is-table th, .src-full.is-table td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; vertical-align: top; }
+.src-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 6px 0 0 -6px; }
+.src-actions button { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+                      display: inline-flex; align-items: center; gap: 4px; }
+.src-actions button:hover { background: var(--surface-2); color: var(--text); }
+.src-score { margin-left: auto; font-size: 11px; color: var(--muted); }
+/* citations in the answer: plain text while the answer is written, then links to the source cards */
+.response .cite { font: inherit; font-size: .92em; color: var(--green); background: var(--green-soft); border: none; border-radius: 5px;
+                  padding: 0 3px; margin: 0; cursor: pointer; white-space: nowrap; }
+.response td .cite, .response th .cite { white-space: normal; }     /* in a table a link may wrap, so the columns keep their widths */
+.response .cite:hover, .response .cite:focus-visible { text-decoration: underline; }
+.response .cite-miss { color: var(--muted); white-space: nowrap; }
+.response .cite-miss small { font-family: var(--sans); font-size: 10.5px; color: #b45309; margin-left: 3px; vertical-align: super; }
+.cite-pop { position: fixed; z-index: 80; width: max-content; max-width: min(360px, calc(100vw - 24px)); padding: 9px 11px; border-radius: 10px;
+            background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+            font-family: var(--sans); font-size: 12.5px; line-height: 1.45; pointer-events: none; }
+.cite-pop[hidden] { display: none; }
+.cite-pop .t1 { font-weight: 700; }
+.cite-pop .t2 { margin-top: 1px; color: var(--muted); }
+.cite-pop .t3 { margin-top: 6px; font-family: var(--serif); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
 /* welcome screen: greeting, then the input box in the middle, then example questions */
 #welcome, #examples { display: none; }
 #chatCol.empty #chatWindow { display: none; }
@@ -1372,9 +1443,18 @@ async function exportChat(id) {
       parts.push(m.content, '');
     } else {
       parts.push('## fauji.ai', '', m.content || '', '');
+      const notes = (Array.isArray(m.notes) ? m.notes : []).map(noteText).filter(Boolean);
+      if (notes.length) { notes.forEach(t => parts.push('> ' + t)); parts.push(''); }
       if (m.sources && m.sources.length) {
         parts.push('**Sources**', '');
-        m.sources.forEach((s, i) => parts.push(`${i + 1}. ${srcName(s)}${s.uploaded ? ' (your document)' : ''}: ${(s.snippet || '').replace(/\s+/g, ' ').slice(0, 300)}…`));
+        m.sources.forEach((s, i) => {
+          if (!s || typeof s !== 'object') return;
+          if (txt(s.short)) {                    // new search: "[short, page] title, year: snippet"
+            const snip = txt(s.snippet).replace(/\s+/g, ' ').slice(0, 300);
+            parts.push(`${srcN(s, i)}. ${txt(s.ref) || '[' + txt(s.short) + ']'} ${[txt(s.title), txt(s.edition_year)].filter(Boolean).join(', ')}` +
+                       (snip ? ': ' + snip + (/(\.\.\.|…)$/.test(snip) ? '' : '…') : ''));
+          } else parts.push(`${i + 1}. ${srcName(s)}${s.uploaded ? ' (your document)' : ''}: ${(s.snippet || '').replace(/\s+/g, ' ').slice(0, 300)}…`);
+        });
         parts.push('');
       }
     }
@@ -1421,6 +1501,7 @@ function renderSaveNote() {
 }
 
 function renderAll() {
+  hideCitePop();
   chatWindow.innerHTML = "";
   chatCol.classList.toggle('empty', messages.length === 0);
   renderTitle();
@@ -1428,7 +1509,7 @@ function renderAll() {
   renderSaveNote();
   messages.forEach((m, i) => {
     if (m.role === 'user') appendUserBubble(m);
-    else appendAssistantBubble(m.content, i, m.turn_id, m.truncated, m.vote, m.sources);
+    else appendAssistantBubble(m.content, i, m.turn_id, m.truncated, m.vote, m.sources, m);
   });
   chatWindow.scrollTop = chatWindow.scrollHeight;
   updateJump();
@@ -1493,7 +1574,7 @@ function appendUserBubble(m) {
   chatWindow.appendChild(div);
 }
 
-function appendAssistantBubble(content, index, turnId, truncated, vote, sources) {
+function appendAssistantBubble(content, index, turnId, truncated, vote, sources, m) {
   const div = document.createElement('div');
   div.className = 'msg assistant';
   div.id = `msg-${index}`;
@@ -1502,6 +1583,8 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources)
   responseDiv.className = 'response';
   responseDiv.innerHTML = mdToSafeHtml(content);
   enhanceAnswer(responseDiv);
+  const cites = answerCitations(content, sources, m && m.citations);   // new search only: citations become links
+  if (cites) linkCitations(responseDiv, content, cites, sources, index);
   div.appendChild(responseDiv);
 
   if (truncated) {
@@ -1513,7 +1596,7 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources)
 
   const srcDiv = document.createElement('div');
   srcDiv.className = 'sources-holder';
-  renderSources(srcDiv, sources, index);
+  renderSources(srcDiv, sources, index, m && m.notes, cites, m && m.turn_id);
   div.appendChild(srcDiv);
 
   if (content) {     // no toolbar under an empty placeholder while waiting for the first words
@@ -1894,6 +1977,10 @@ async function streamAssistantReply() {
         const item = JSON.parse(line);
         messages[placeholderIndex].turn_id = item.turn_id;
         if (item.sources) messages[placeholderIndex].sources = item.sources;
+        if (Array.isArray(item.notes)) messages[placeholderIndex].notes = item.notes;            // new search: first message
+        if (Array.isArray(item.citations)) messages[placeholderIndex].citations = item.citations;  // new search: last message
+        // new search: the sources panel and the notes are drawn as soon as they arrive, before the answer text
+        if ((Array.isArray(item.notes) && item.notes.length) || isV2Sources(item.sources)) drawSourcesNow(placeholderIndex);
         if (item.error) status.textContent = "Server error: " + item.error;
         if (item.chunk) {
           accumulated += item.chunk;
@@ -1933,9 +2020,18 @@ async function streamAssistantReply() {
 // A file the page turned into text was uploaded as "name.xlsx.txt": show it under its own name again
 function srcName(s) { const n = s.doc_id || '(unknown document)'; return s.uploaded ? n.replace(/(\.[a-z0-9]+)\.txt$/i, '$1') : n; }
 
-// Sources: chips under the answer; a chip opens the excerpt in the right panel (text is set with textContent, never as HTML)
-function renderSources(container, sources, index) {
+// Sources: chips under the answer; a chip opens the excerpt in the right panel (text is set with textContent, never as HTML).
+// Notes from the server come first. Sources from the new search (they have a "short" name) get the panel of the
+// server's frontend guide instead of the chips (see "sources and citations from the new search" below).
+function renderSources(container, sources, index, notes, cites, turnId) {
   container.innerHTML = "";
+  const noteList = (Array.isArray(notes) ? notes : []).map(noteText).filter(Boolean);
+  if (noteList.length) {
+    const nb = document.createElement('div'); nb.className = 'src-notes';
+    noteList.forEach(t => { const d = document.createElement('div'); d.className = 'src-note'; d.textContent = t; nb.appendChild(d); });
+    container.appendChild(nb);
+  }
+  if (isV2Sources(sources)) { container.appendChild(sourcesPanel(sources, index, cites, turnId)); return; }
   if (!sources || !sources.length) return;
   const box = document.createElement('div'); box.className = 'sources';
   const label = document.createElement('div'); label.className = 'sources-label';
@@ -1955,6 +2051,308 @@ function renderSources(container, sources, index) {
   box.append(label, chips);
   container.appendChild(box);
 }
+
+// ---------------------------------------------------------------- sources and citations from the new search
+// What the chat server sends when it runs with the new search (FAUJI_SEARCH=v2), from its frontend guide:
+//  - first message: "sources" (8 to 16 passages, each with a short name, title, pages, badges...) and "notes";
+//  - last message: "citations": where each [short, page] sits in the answer, and the "n" of the source it points to.
+// Old-format sources (only n, doc_id, score and snippet: a question with an uploaded file, a patrol plan or aircraft,
+// or a server without the new search) keep the old chips. Everything from the server is set as text, never as HTML
+// (only a table passage goes through the same Markdown cleaner as the answers).
+// These are function declarations (no top-level constants), so they work whenever the chat is first drawn.
+function isV2Sources(list) { return Array.isArray(list) && list.some(s => s && typeof s === 'object' && typeof s.short === 'string' && s.short.trim() !== ''); }
+function txt(v) { return (v == null ? '' : String(v)).trim(); }
+function capFirst(t) { return t ? t[0].toUpperCase() + t.slice(1) : t; }
+function noteText(x) { return typeof x === 'string' ? x.trim() : (x && typeof x === 'object' ? txt(x.text || x.note || x.message) : ''); }
+function srcN(s, i) { return s && Number.isInteger(s.n) && s.n > 0 ? s.n : i + 1; }
+function srcPages(s) {                     // printed page numbers: "p. 13" or "pp. 5–7"
+  const a = txt(s.page_label), b = txt(s.page_label_end);
+  return !a ? '' : b && b !== a ? `pp. ${a}–${b}` : `p. ${a}`;
+}
+function srcPdfPages(s) {                  // the page in the PDF file
+  const a = txt(s.page), b = txt(s.page_end);
+  return !a ? '' : b && b !== a ? `PDF pages ${a}–${b}` : `PDF page ${a}`;
+}
+function srcWhere(s) {                     // "Para 17 · Levels of War" (the last part of the heading path)
+  const sec = txt(s.section), head = txt(s.heading).split('>').map(x => x.trim()).filter(Boolean).pop() || '';
+  return [sec ? 'Para ' + sec : '', head].filter(Boolean).join(' · ');
+}
+function srcBadges(s) {                    // [text, class, tooltip]
+  const names = { 5: 'Doctrine', 4: 'Strategy and theory', 3: 'Tactics and evidence', 2: 'Engineering', 1: 'Data' };
+  const out = [], doctrine = s.block === 'doctrine';
+  const layer = txt(s.layer), lname = txt(s.layer_name) || names[layer] || '';
+  if (layer || lname) out.push([[layer, lname].filter(Boolean).join(' '), 'layer', 'Library layer']);
+  if (doctrine && s.foreign === true) out.push(['Foreign doctrine', 'foreign', 'Doctrine of another country or alliance']);
+  if (txt(s.nation)) out.push([capFirst(txt(s.nation)), '', 'Nation']);
+  if (doctrine && txt(s.doctrine_level)) out.push([capFirst(txt(s.doctrine_level)), '', 'Doctrine level']);
+  const auth = txt(s.authority);
+  if (auth) out.push(auth.toLowerCase() === 'os-estimate' ? ['Open-source estimate', 'ose', 'Authority'] : [capFirst(auth), '', 'Authority']);
+  const kind = txt(s.kind);
+  if (kind && kind.toLowerCase() !== 'text') out.push([capFirst(kind), '', 'Kind of passage']);
+  if (s.ocr === true) out.push(['Scanned page', 'scan', 'Text read from a scanned page']);
+  return out;
+}
+function srcWarnings(s) {
+  const out = [], q = Number(s.ocr_quality);
+  if (s.ocr === true && s.ocr_quality != null && s.ocr_quality !== '' && isFinite(q) && q < 0.7)
+    out.push(`⚠ Low scan quality (${q.toFixed(2)}): the text may have reading errors.`);
+  if (txt(s.older_edition_of)) out.push('⚠ Older edition; a newer one is in the library');
+  return out;
+}
+function srcFullText(s) {
+  const t = txt(s.text), box = el('div', 'src-full');
+  // a table passage written as a Markdown table is shown as a table
+  if (txt(s.kind).toLowerCase() === 'table' && /^\s*\|.+\|\s*$/m.test(t) && /^\s*\|?\s*:?-{3,}:?\s*\|/m.test(t)) {
+    box.classList.add('is-table'); box.innerHTML = mdToSafeHtml(t);
+  } else box.textContent = t;
+  return box;
+}
+function srcCard(s, n, index, cited) {
+  const card = el('div', 'src-card'); card.id = `src-${index}-${n}`; card.dataset.n = String(n); card.tabIndex = -1;
+  const top = el('div', 'src-top'), pages = srcPages(s);
+  top.append(el('span', 'src-n', String(n)), el('span', 'src-short', txt(s.short) || srcName(s)));
+  if (pages) top.appendChild(el('span', '', pages));
+  if (cited) top.appendChild(el('span', 'src-cited', cited === 1 ? 'Cited once' : `Cited ${cited} times`));
+  card.appendChild(top);
+  const title = [txt(s.title), txt(s.edition_year)].filter(Boolean).join(' · ');
+  if (title) card.appendChild(el('div', 'src-title', title));
+  const where = srcWhere(s), pdf = srcPdfPages(s);
+  if (where || pdf) {
+    const w = el('div', 'src-where', where);
+    if (pdf) w.appendChild(el('span', 'pdf', (where ? ' · ' : '') + pdf));
+    card.appendChild(w);
+  }
+  if (txt(s.article_author)) card.appendChild(el('div', 'src-author', txt(s.article_author)));
+  const badges = srcBadges(s);
+  if (badges.length) {
+    const b = el('div', 'src-badges');
+    badges.forEach(([t, c, tip]) => { const x = el('span', 'src-badge' + (c ? ' ' + c : ''), t); x.title = tip; b.appendChild(x); });
+    card.appendChild(b);
+  }
+  srcWarnings(s).forEach(t => card.appendChild(el('div', 'src-warn', t)));
+  if (txt(s.snippet)) card.appendChild(el('div', 'src-snippet', txt(s.snippet)));
+  const actions = el('div', 'src-actions');
+  if (txt(s.text)) {
+    const more = el('button', '', 'Show full text'); more.type = 'button';
+    let full = null;
+    more.onclick = () => {
+      if (!full) { full = srcFullText(s); card.insertBefore(full, actions); } else full.hidden = !full.hidden;
+      more.textContent = full.hidden ? 'Show full text' : 'Hide full text';
+    };
+    actions.appendChild(more);
+  }
+  const ref = txt(s.ref) || `[${txt(s.short) || srcName(s)}${pages ? ', ' + pages : ''}]`;
+  const copy = el('button', '', 'Copy citation'); copy.type = 'button'; copy.title = 'Copy ' + ref;
+  copy.onclick = async () => { if (await copyText(ref)) { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy citation'; }, 1400); } };
+  actions.appendChild(copy);
+  const score = Number(s.score);
+  if (s.score != null && s.score !== '' && isFinite(score)) actions.appendChild(el('span', 'src-score', 'Relevance ' + score.toFixed(2)));
+  card.appendChild(actions);
+  return card;
+}
+// Answers whose source cards are unfolded: kept when the chat is drawn again
+function openSourceKeys() { return window.__openSources || (window.__openSources = new Set()); }
+function sourcesPanel(sources, index, cites, turnId) {
+  const key = turnId || 'msg-' + index;
+  const box = el('div', 'sources v2'); box.dataset.key = key;
+  const items = sources.map((s, i) => ({ s, n: srcN(s, i) })).filter(x => x.s && typeof x.s === 'object');
+  const counts = new Map();
+  (cites || []).forEach(c => { const n = c && c.source_n != null ? Number(c.source_n) : null; if (n != null) counts.set(n, (counts.get(n) || 0) + 1); });
+  const groups = [['doctrine', 'Governing doctrine'], ['evidence', 'Supporting evidence']];
+  const sets = groups.map(([k, label]) => [label, items.filter(x => x.s.block === k)]);
+  const rest = items.filter(x => !groups.some(([k]) => k === x.s.block));
+  if (rest.length) sets.push(['Other sources', rest]);
+  const head = el('div', 'src-head');
+  head.append(el('b', '', `Sources · ${items.length}`),
+              el('span', '', sets.filter(([, a]) => a.length).map(([l, a]) => `${a.length} ${l.toLowerCase()}`).join(' · ')), el('span', 'grow'));
+  const toggle = el('button', 'src-toggle'); toggle.type = 'button';
+  toggle.onclick = () => setSourcesOpen(box, !box.classList.contains('open'));
+  head.appendChild(toggle);
+  box.appendChild(head);
+  sets.forEach(([label, list]) => {
+    if (!list.length) return;
+    const g = el('div', 'src-group'), chips = el('div', 'src-chips'), cards = el('div', 'src-cards');
+    g.appendChild(el('div', 'src-group-title', label));
+    list.forEach(({ s, n }) => {
+      const pages = srcPages(s);
+      const chip = el('button', 'src-chip'); chip.type = 'button';
+      chip.title = [txt(s.title), txt(s.edition_year), pages].filter(Boolean).join(' · ');
+      chip.append(el('span', 'n', String(n)), el('span', 't', txt(s.short) || srcName(s)));
+      if (pages) chip.appendChild(el('span', 'pg', pages));
+      chip.onclick = () => goToSource(index, n);
+      chips.appendChild(chip);
+      cards.appendChild(srcCard(s, n, index, counts.get(n) || 0));
+    });
+    g.append(chips, cards);
+    box.appendChild(g);
+  });
+  setSourcesOpen(box, openSourceKeys().has(key));
+  return box;
+}
+function setSourcesOpen(box, open) {
+  box.classList.toggle('open', open);
+  if (open) openSourceKeys().add(box.dataset.key); else openSourceKeys().delete(box.dataset.key);
+  const t = box.querySelector('.src-toggle');
+  if (t) { t.textContent = open ? 'Hide details' : 'Show details'; t.setAttribute('aria-expanded', String(open)); }
+}
+// A citation (or a chip) was clicked: unfold the cards, scroll to the source's card and highlight it
+function goToSource(index, n) {
+  const box = document.querySelector(`#msg-${index} .sources.v2`), card = document.getElementById(`src-${index}-${n}`);
+  if (!box || !card) return;
+  hideCitePop();
+  setSourcesOpen(box, true);
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  card.focus({ preventScroll: true });
+}
+function drawSourcesNow(i) {            // while the answer is still being written
+  const holder = document.querySelector(`#msg-${i} .sources-holder`), m = messages[i];
+  if (holder && m) renderSources(holder, m.sources, i, m.notes, null, m.turn_id);
+}
+
+// The citations of an answer: the list from the last message; a chat reopened from history has none, so they are found
+// in the answer text the way the guide says: for each [short, page], the source with that short name (or one that
+// starts with what is written) whose printed page matches, otherwise the first source with that short name.
+// Two additions, which the server's own citation lists show it makes too: a page inside a printed range (6 in pp. 5–7)
+// matches, and a passage with no printed page number is matched by its page in the PDF file.
+function answerCitations(content, sources, given) {
+  if (!isV2Sources(sources)) return null;
+  return Array.isArray(given) ? given : findCitations(content || '', sources);
+}
+function inRanges(r, i) { return r.some(([a, b]) => i >= a && i < b); }
+function codeRanges(t) {                 // fenced code blocks and `inline code`: citations there are not linked
+  const r = [], fence = /(^|\n)[ \t]*(```|~~~)[^\n]*(?:\n[\s\S]*?)?(?:\n[ \t]*\2[`~]*[ \t]*(?=\n|$)|$)/g, inline = /`[^`\n]+`/g;
+  let m;
+  while ((m = fence.exec(t))) { r.push([m.index, m.index + m[0].length]); if (!m[0].length) fence.lastIndex++; }
+  while ((m = inline.exec(t))) if (!inRanges(r, m.index)) r.push([m.index, m.index + m[0].length]);
+  return r;
+}
+function findCitations(text, sources) {
+  const list = sources.map((s, i) => ({ s, n: srcN(s, i) })).filter(x => x.s && typeof x.s === 'object' && txt(x.s.short));
+  const skip = codeRanges(text), out = [], re = /\[([^\[\]\n]{1,300})\]/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (inRanges(skip, m.index)) continue;
+    const parts = []; let at = m.index + 1;
+    m[1].split(';').forEach(raw => {                       // one bracket can hold several, separated by ";"
+      const part = raw.trim();
+      if (part) parts.push({ part, start: at + raw.length - raw.replace(/^\s+/, '').length });
+      at += raw.length + 1;
+    });
+    const hits = parts.map(p => Object.assign(p, { n: citedSource(p.part, list) })).filter(p => p.n != null);
+    if (!hits.length) continue;                            // an ordinary bracket in the text, not a citation
+    if (parts.length === 1) out.push({ text: m[0], start: m.index, end: m.index + m[0].length, source_n: hits[0].n });
+    else hits.forEach(p => out.push({ text: p.part, start: p.start, end: p.start + p.part.length, source_n: p.n }));
+  }
+  return out;
+}
+function citedSource(part, list) {        // "JDIAF 2017, 13" -> the n of its source, or null
+  const c = part.lastIndexOf(',');          // the last comma: a short name can hold one ("Meilinger, Paths of Heaven")
+  if (c < 1) return null;
+  const norm = x => x.toLowerCase().replace(/\s+/g, ' ').trim();
+  const short = norm(part.slice(0, c)), raw = part.slice(c + 1).trim();
+  const pdf = /^pdf\b/i.test(raw), page = raw.replace(/^pdf\s*/i, '').replace(/^pp?\.\s*/i, '').trim();
+  if (!short || !page) return null;
+  let same = list.filter(x => norm(txt(x.s.short)) === short);
+  if (!same.length) same = list.filter(x => norm(txt(x.s.short)).startsWith(short));
+  if (!same.length) return null;
+  return (same.find(x => pageMatches(x.s, page, pdf)) || same[0]).n;
+}
+// The cited page matches the printed page (or lies in the printed range). A passage with no printed page number is
+// cited by its page in the PDF file (its ref says "PDF p. 4"), as the server does in its own citation list.
+function pageMatches(s, page, pdf) {
+  const a = txt(s.page_label).toLowerCase(), b = txt(s.page_label_end).toLowerCase(), p = page.toLowerCase();
+  if (!pdf && a) return p === a || inPageRange(p, a, b);
+  return (pdf || !a) && inPageRange(p, txt(s.page), txt(s.page_end));
+}
+function inPageRange(p, a, b) {
+  const num = (p.match(/^(\d+)(?:\s*[–—-]\s*\d+)?$/) || [])[1];      // "13" or "13–15": its first page
+  if (num == null || !/^\d+$/.test(a) || (b && !/^\d+$/.test(b))) return false;
+  return +num >= +a && +num <= +(b || a);
+}
+// Turns the citations into links in the drawn answer. "start" counts characters in the answer text (all the chunks
+// joined): the link goes on the same occurrence of the citation's text in the drawn answer (code and cards skipped).
+// If the count does not match (characters counted another way), the nearest occurrence is used.
+function linkCitations(root, content, cites, sources, index) {
+  if (!cites.length || !content) return;
+  const ns = new Set(sources.map((s, i) => srcN(s, i)));
+  const skip = codeRanges(content), seen = new Map(), want = new Map();
+  const where = t => {
+    if (!seen.has(t)) { const a = []; for (let i = content.indexOf(t); i !== -1; i = content.indexOf(t, i + t.length)) if (!inRanges(skip, i)) a.push(i); seen.set(t, a); }
+    return seen.get(t);
+  };
+  cites.forEach(c => {
+    if (!c || typeof c.text !== 'string' || !c.text.trim()) return;
+    const a = where(c.text);
+    if (!a.length) return;
+    let k = a.indexOf(Number(c.start));
+    if (k < 0) { let best = Infinity; a.forEach((p, j) => { const d = Math.abs(p - (Number(c.start) || 0)); if (d < best) { best = d; k = j; } }); }
+    if (!want.has(c.text)) want.set(c.text, new Map());
+    if (!want.get(c.text).has(k)) want.get(c.text).set(k, c);
+  });
+  if (!want.size) return;
+  const nodes = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: x =>
+    (x.parentElement && x.parentElement.closest('pre, code, a, button, .block-head, .map-card') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  for (let x = walk.nextNode(); x; x = walk.nextNode()) nodes.push(x);
+  const byNode = new Map();
+  want.forEach((byK, t) => {
+    let k = 0;
+    nodes.forEach(node => {
+      for (let i = node.data.indexOf(t); i !== -1; i = node.data.indexOf(t, i + t.length), k++) {
+        if (!byK.has(k)) continue;
+        if (!byNode.has(node)) byNode.set(node, []);
+        byNode.get(node).push([i, t, byK.get(k)]);
+      }
+    });
+  });
+  byNode.forEach((list, node) => {          // from the end of the text node, so the earlier offsets stay right
+    list.sort((p, q) => q[0] - p[0]);
+    let limit = Infinity;
+    list.forEach(([i, t, c]) => {
+      if (i + t.length > limit) return;     // overlaps a citation already linked
+      limit = i;
+      const mid = node.splitText(i); mid.splitText(t.length);
+      mid.replaceWith(citeEl(t, c, ns, index));
+    });
+  });
+}
+function citeEl(t, c, ns, index) {
+  const n = c.source_n == null || c.source_n === '' ? null : Number(c.source_n);
+  if (n == null || !ns.has(n)) {           // no matching source: the citation with a small mark
+    const s = el('span', 'cite-miss', t); s.appendChild(el('small', '', 'not found in sources')); return s;
+  }
+  const b = el('button', 'cite', t); b.type = 'button'; b.dataset.msg = String(index); b.dataset.n = String(n);
+  b.title = 'Show source ' + n;
+  b.onclick = () => goToSource(index, n);
+  return b;
+}
+// On a computer, hovering a citation shows a small preview of its source
+function citePopEl() {
+  if (!window.__citePop) { const p = el('div', 'cite-pop'); p.hidden = true; p.setAttribute('role', 'tooltip'); document.body.appendChild(p); window.__citePop = p; }
+  return window.__citePop;
+}
+function hideCitePop() { clearTimeout(window.__citeTimer); if (window.__citePop) window.__citePop.hidden = true; }
+function showCitePop(btn) {
+  const m = messages[+btn.dataset.msg], n = +btn.dataset.n, list = (m && m.sources) || [];
+  const s = list.find((x, i) => x && srcN(x, i) === n);
+  if (!s || !btn.isConnected) return;
+  const p = citePopEl(); p.textContent = '';
+  p.appendChild(el('div', 't1', [n + ' · ' + (txt(s.short) || srcName(s)), srcPages(s)].filter(Boolean).join(' · ')));
+  const title = [txt(s.title), txt(s.edition_year)].filter(Boolean).join(' · ');
+  if (title) p.appendChild(el('div', 't2', title));
+  if (txt(s.snippet)) p.appendChild(el('div', 't3', txt(s.snippet)));
+  p.hidden = false;
+  const r = btn.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  p.style.top = (r.top - h - 8 >= 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+}
+chatWindow.addEventListener('mouseover', e => {
+  const b = e.target.closest && e.target.closest('.cite');
+  if (!b || !(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
+  clearTimeout(window.__citeTimer); window.__citeTimer = setTimeout(() => showCitePop(b), 250);
+});
+chatWindow.addEventListener('mouseout', e => { const b = e.target.closest && e.target.closest('.cite'); if (b && !b.contains(e.relatedTarget)) hideCitePop(); });
+chatWindow.addEventListener('scroll', hideCitePop, { passive: true });
 
 // ---------------------------------------------------------------- attached documents
 const noticeEl = document.getElementById('notice');
@@ -2313,13 +2711,18 @@ function outputDownload(o) {
   saveBlob(new Blob([o.code], { type: 'text/plain' }), codeFile(o.lang, o.name));
 }
 // Documents fauji.ai searched in a chat, one entry per document with all its excerpts
+// (Sources from the new search: named by their short name, with the title; each excerpt is the full passage and its pages.)
 function chatSources(msgs) {
   const map = new Map();
   msgs.forEach(m => (m.sources || []).forEach(src => {
-    const name = srcName(src);
-    const e = map.get(name) || { name, uploaded: !!src.uploaded, snippets: [] };
-    if (src.snippet && !e.snippets.includes(src.snippet)) e.snippets.push(src.snippet);
-    map.set(name, e);
+    if (!src || typeof src !== 'object') return;
+    const v2 = txt(src.short) !== '';
+    const key = v2 ? 'v2:' + (txt(src.doc_id) || txt(src.short)) : srcName(src);
+    const e = map.get(key) || { name: v2 ? txt(src.short) : srcName(src), uploaded: !!src.uploaded, snippets: [], labels: [], full: v2,
+                                title: v2 ? [txt(src.title), txt(src.edition_year)].filter(Boolean).join(' · ') : '' };
+    const passage = v2 ? (txt(src.text) || txt(src.snippet)) : src.snippet;
+    if (passage && !e.snippets.includes(passage)) { e.snippets.push(passage); e.labels.push(v2 ? [srcPages(src), srcWhere(src)].filter(Boolean).join(' · ') : ''); }
+    map.set(key, e);
   }));
   return [...map.values()];
 }
@@ -2390,8 +2793,8 @@ function renderChatPanel() {
   const skills = [...new Set(messages.map(m => m.skill).filter(Boolean))];
   if (!srcs.length && !skills.length) s3.appendChild(el('div', 'cp-empty', 'Documents fauji.ai searched, and Skills it used, will appear here.'));
   srcs.forEach(d => s3.appendChild(cpRow(fileIcon('src'), d.name,
-    `${d.snippets.length} excerpt${d.snippets.length === 1 ? '' : 's'}` + (d.uploaded ? ' · your document' : ''),
-    () => openViewer({ kind: 'sourceDoc', name: d.name, uploaded: d.uploaded, snippets: d.snippets }, { from: 'chat' }))));
+    `${d.snippets.length} excerpt${d.snippets.length === 1 ? '' : 's'}` + (d.title ? ' · ' + d.title : '') + (d.uploaded ? ' · your document' : ''),
+    () => openViewer({ kind: 'sourceDoc', name: d.name, uploaded: d.uploaded, snippets: d.snippets, labels: d.labels, full: d.full, title: d.title }, { from: 'chat' }))));
   skills.forEach(k => {
     const ic = el('span', 'ficon skill', 'SK');
     s3.appendChild(cpRow(ic, SKILL_NAMES[k] || k, 'Skill · opens the Skills panel', () => openSkill(k)));
@@ -2680,8 +3083,9 @@ function renderViewer() {
     body.append(el('div', 'v-label', 'Excerpt used for this answer'), el('div', 'v-text', (s.snippet || '') + ' …'), note);
     setCopy(s.snippet || '');
   } else if (it.kind === 'sourceDoc') {
-    sub.textContent = `${it.snippets.length} excerpt${it.snippets.length === 1 ? '' : 's'} used in this chat` + (it.uploaded ? ' · your attached document' : ' · doctrine library');
-    it.snippets.forEach((sn, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}`), el('div', 'v-text', sn + ' …')));
+    sub.textContent = (it.title ? it.title + ' · ' : '') + `${it.snippets.length} excerpt${it.snippets.length === 1 ? '' : 's'} used in this chat` + (it.uploaded ? ' · your attached document' : ' · doctrine library');
+    it.snippets.forEach((sn, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}` + (it.labels && it.labels[i] ? ' · ' + it.labels[i] : '')),
+                                               el('div', 'v-text', it.full ? sn : sn + ' …')));     // new search: whole passages
     body.append(el('div', 'v-note', 'The server sends only these excerpts. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).'));
     setCopy(it.snippets.join('\n\n'));
   } else if (it.kind === 'code') {
@@ -3005,6 +3409,61 @@ async function demoRangeAnswer(q) {
     'Open the map to zoom in, click any place to see its distance, or download it for Google Earth.\n\n' + R.blockText(spec) + '\n';
 }
 
+// Demo sources in the new search's format. All made up and marked DEMO: no real document is quoted.
+function demoSourcesV2() {
+  const S = o => Object.assign({ ref: `[${o.short}, ${o.page_label === o.page_label_end ? 'p. ' + o.page_label : 'pp. ' + o.page_label + '–' + o.page_label_end}]`,
+    chunk_id: `${o.doc_code}-p${String(o.page).padStart(4, '0')}-01`, doc_id: o.doc_code, article_author: null, foreign: false, kind: 'text',
+    ocr: false, ocr_quality: null, page_image_url: null, older_edition_of: null }, o);
+  const made = 'DEMO EXCERPT (made up for the demo; not from a real document).\n\n';
+  return [
+    S({ n: 1, block: 'doctrine', doc_code: 'DEMO-JD-2017', short: 'DEMO-JD 2017', title: 'Demo Joint Doctrine (not a real document)', edition_year: 2017,
+        page: 31, page_end: 31, page_label: '13', page_label_end: '13', section: '17', heading: 'CHAPTER 2 - SPECTRUM OF CONFLICT > Levels of War',
+        layer: 5, layer_name: 'Doctrine', nation: 'IN', doctrine_level: 'joint', authority: 'official', score: 0.912,
+        snippet: 'DEMO EXCERPT. 17. Military activities are planned and conducted at different levels, from the national leadership down to the units in the field...',
+        text: made + '17. Military activities are planned and conducted at different levels, from the national leadership down to the units in the field. The levels overlap: an action at one level can have effects at the others.' }),
+    S({ n: 2, block: 'doctrine', doc_code: 'DEMO-MDO-2019', short: 'DEMO-MDO', title: 'Demo Multi-Domain Operations Doctrine (not a real document)', edition_year: 2019,
+        page: 9, page_end: 9, page_label: '7', page_label_end: '7', section: '2.3', heading: 'Chapter 2 - Integration > Joint effects',
+        layer: 5, layer_name: 'Doctrine', nation: 'IN', doctrine_level: 'service', authority: 'official', older_edition_of: 'DEMO-MDO-2024', score: 0.861,
+        snippet: 'DEMO EXCERPT. 2.3 Effects in one domain are planned together with effects in the others, so that each service supports the joint plan...',
+        text: made + '2.3 Effects in one domain are planned together with effects in the others, so that each service supports the joint plan. Plans are checked across land, sea, air, cyber and space before they are issued.' }),
+    S({ n: 3, block: 'doctrine', doc_code: 'DEMO-FD-2019', short: 'DEMO-FD 2019', title: 'Demo Allied Doctrine (not a real document)', edition_year: 2019,
+        page: 5, page_end: 6, page_label: 'iii', page_label_end: 'iv', section: '0.4', heading: 'Preface > Self-reliance',
+        layer: 5, layer_name: 'Doctrine', nation: 'NATO', foreign: true, doctrine_level: 'joint', authority: 'official', ocr: true, ocr_quality: 0.62, score: 0.784,
+        snippet: 'DEMO EXCERPT. 0.4 Nations keep critical technology under their own control wherever they can, to stay free to act...',
+        text: made + '0.4 Nations keep critical technology under their own control wherever they can, to stay free to act. (This demo page stands for a scanned page that was read with low quality.)' }),
+    S({ n: 4, block: 'doctrine', doc_code: 'DEMO-GL-2020', short: 'DEMO-GL 2020', title: 'Demo Joint Glossary (not a real document)', edition_year: 2020,
+        page: 220, page_end: 220, page_label: '212', page_label_end: '212', section: null, heading: 'Glossary > M',
+        layer: 5, layer_name: 'Doctrine', nation: 'IN', doctrine_level: 'joint', authority: 'official', kind: 'glossary', score: 0.702,
+        snippet: 'DEMO EXCERPT. Mission command: a way of commanding in which the commander gives the intent and leaves the method to subordinates.',
+        text: made + 'Mission command: a way of commanding in which the commander gives the intent and leaves the method to subordinates.' }),
+    S({ n: 5, block: 'evidence', doc_code: 'DEMO-USI-2021-07', short: 'DEMO-USI 2021', title: 'Demo article: mission command in practice (not a real article)', edition_year: 2021,
+        page: 6, page_end: 6, page_label: '42', page_label_end: '42', section: null, heading: 'Mission command in practice', article_author: 'Demo Author (a made-up name)',
+        layer: 4, layer_name: 'Strategy and theory', nation: 'IN', doctrine_level: null, authority: 'academic', score: 0.744,
+        snippet: 'DEMO EXCERPT. Units that trained with mission command decided faster in the exercise than units that waited for orders...',
+        text: made + 'Units that trained with mission command decided faster in the exercise than units that waited for orders.' }),
+    S({ n: 6, block: 'evidence', doc_code: 'DEMO-OSE-2022', short: 'DEMO-OSE 2022', title: 'Demo open-source estimate of joint exercises (not real data)', edition_year: 2022,
+        page: 4, page_end: 4, page_label: '4', page_label_end: '4', section: null, heading: 'Table 2 - Exercises by type',
+        layer: 1, layer_name: 'Data', nation: 'other', doctrine_level: null, authority: 'os-estimate', kind: 'table', score: 0.663,
+        snippet: 'DEMO TABLE. Exercises by type, 2018 to 2022: joint about a third, single-service about two thirds...',
+        text: '| Year | Joint exercises | Single-service exercises |\n|---|---|---|\n| 2018 | 31% | 69% |\n| 2020 | 33% | 67% |\n| 2022 | 35% | 65% |\n\nDEMO TABLE: made-up numbers for the demo.' }),
+    S({ n: 7, block: 'evidence', doc_code: 'DEMO-TAC-2018', short: 'DEMO-TAC 2018', title: 'Demo tactics notes (not a real document)', edition_year: 2018,
+        page: 90, page_end: 90, page_label: '88', page_label_end: '88', section: '5.12', heading: 'Chapter 5 - Battle procedure > Orders',
+        layer: 3, layer_name: 'Tactics and evidence', nation: 'IN', doctrine_level: null, authority: 'official', kind: 'footnote', score: 0.611,
+        snippet: 'DEMO EXCERPT. Short orders that state the intent leave subordinates room to act when the situation changes.',
+        text: made + 'Short orders that state the intent leave subordinates room to act when the situation changes.' }),
+  ];
+}
+// The demo's citation list, made the way the guide describes it: the text of each citation, its place in the whole
+// answer (start, end) and the n of its source (null: no source matches). A bracket with two sources gives two entries.
+function demoCitations(answer) {
+  const out = [], from = Math.max(0, answer.indexOf('A joint doctrine sets out'));
+  const add = (text, start, n) => { if (start >= 0) out.push({ text, start, end: start + text.length, source_n: n }); };
+  [['[DEMO-JD 2017, 13]', 1], ['[DEMO-USI 2021, 42]', 5], ['[DEMO-FD 2019, iii]', 3], ['[DEMO-OSE 2022, 4]', 6], ['[DEMO-XX 2020, 9]', null]]
+    .forEach(([t, n]) => add(t, answer.indexOf(t, from), n));
+  const two = answer.indexOf('[DEMO-JD 2017, 13; DEMO-MDO, 7]', from);
+  if (two >= 0) { add('DEMO-JD 2017, 13', two + 1, 1); add('DEMO-MDO, 7', two + 19, 2); }
+  return out.sort((a, b) => a.start - b.start);
+}
 function mockServer(url, init) {
   const path = new URL(url).pathname;
   const json = (obj, code = 200) => Promise.resolve(new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json' } }));
@@ -3018,16 +3477,22 @@ function mockServer(url, init) {
     const rangeQ = !reportQ && (!skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q));
     if (rangeQ) skill = 'range_map';
     const earlier = body.messages.filter(m => m.role === 'user').length - 1;
+    // The new search (FAUJI_SEARCH=v2): sources with short names and badges, notes, and citations in the last message.
+    // As on the real server, a question with an attached file, a patrol plan or aircraft uses the old search.
+    const v2 = !skill && !(body.doc_ids && body.doc_ids.length) && !reportQ && !rangeQ;
+    const cite = t => (v2 ? ' ' + t : '');
     const plainAnswer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
                             : '*Demo answer: the real server is not connected in demo mode.*\n\n') +
-      `You asked: **${q.replace(/[*_`]/g, '')}**\n\nA joint doctrine sets out how the services plan and fight together. Key points:\n\n` +
-      `1. **Integration** of land, sea, air, cyber and space.\n2. **Decentralised mission command** for faster decisions.\n3. **Self-reliance** in critical technology.\n\n` +
+      `You asked: **${q.replace(/[*_`]/g, '')}**\n\nA joint doctrine sets out how the services plan and fight together${cite('[DEMO-JD 2017, 13]')}. Key points:\n\n` +
+      `1. **Integration** of land, sea, air, cyber and space${cite('[DEMO-JD 2017, 13; DEMO-MDO, 7]')}.\n2. **Decentralised mission command** for faster decisions${cite('[DEMO-USI 2021, 42]')}.\n3. **Self-reliance** in critical technology${cite('[DEMO-FD 2019, iii]')}.\n\n` +
       `| Domain | Lead service | Example |\n|---|---|---|\n| Land | Army | Manoeuvre |\n| Air | Air Force | Air defence |\n| Sea | Navy | Sea control |\n\n` +
+      (v2 ? 'An open-source estimate puts joint exercises at about a third of all exercises [DEMO-OSE 2022, 4]. Older figures differ [DEMO-XX 2020, 9].\n\n' : '') +
       '```python coverage.py\n# demo code block: opens in the side panel with "Open"\ndef coverage(hours, period=24):\n    return round(hours / period, 3)\n\nprint(coverage(15))\n```\n';
-    const sources = [
+    const sources = v2 ? demoSourcesV2() : [
       { doc_id: 'demo_joint_doctrine_mdo', snippet: 'DEMO EXCERPT. A joint doctrine for multi-domain operations sets out how the services integrate effects across land, sea, air, cyber and space.' },
       { doc_id: 'demo_usi_journal', snippet: 'DEMO EXCERPT. Decentralised mission command allows commanders at each level to act on intent without waiting for orders.' },
     ];
+    const notes = ['DEMO NOTE. Notes from the server appear here, for example: "The publication AFI 99-999 does not appear anywhere in the fauji.ai library."'];
     // attached files: the demo shows one of them as a source from "your document"
     (body.doc_ids || []).slice(0, 1).forEach(id => {
       const up = (window.__mockUploads || {})[id] || {};
@@ -3042,7 +3507,7 @@ function mockServer(url, init) {
         const answer = await answerP;
         const words = answer.split(/(\s+)/);
         if (rangeQ || reportQ) sources.length = 0;            // the range and report demos do not search documents
-        ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, sources }) + '\n'));
+        ctrl.enqueue(enc.encode(JSON.stringify(v2 ? { turn_id: turnId, chunk: '', done: false, notes, sources } : { turn_id: turnId, sources }) + '\n'));
         await new Promise(r => setTimeout(r, 500));
         let sent = '';
         const step = reportQ ? 60 : 3;                        // a report is long: the demo sends it in bigger pieces
@@ -3052,8 +3517,9 @@ function mockServer(url, init) {
           ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, chunk }) + '\n'));
           await new Promise(r => setTimeout(r, 25));
         }
-        keep(answer, false);
-        ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, done: true }) + '\n'));
+        keep(answer, false);                                  // the history keeps the sources, not the citations
+        ctrl.enqueue(enc.encode(JSON.stringify(v2 ? { turn_id: turnId, chunk: '', done: true, truncated: false, citations: demoCitations(answer) }
+                                                  : { turn_id: turnId, done: true }) + '\n'));
         ctrl.close();
       }
     });
