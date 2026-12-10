@@ -249,11 +249,14 @@ html.dark .src-badge.scan { color: #93c5fd; background: rgba(37, 99, 235, .16); 
 html.dark .src-warn { color: #f1b45a; }
 .src-snippet { margin-top: 7px; font-family: var(--serif); font-size: 14px; line-height: 1.55;
                display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.src-full { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; background: var(--bg);
-            font-family: var(--serif); font-size: 14px; line-height: 1.6; white-space: pre-wrap; max-height: 420px; overflow: auto; }
-.src-full.is-table { white-space: normal; font-family: var(--sans); font-size: 13px; }
-.src-full.is-table table { border-collapse: collapse; margin: 0; }
-.src-full.is-table th, .src-full.is-table td { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; vertical-align: top; }
+/* a source in the right panel ("Show full text", or a document in "This chat"): the card's details, then the whole passage */
+.v-src-head { padding: 16px 26px 12px; border-bottom: 1px solid var(--line); font-family: var(--sans); font-size: 13.5px; line-height: 1.45;
+              overflow-wrap: anywhere; }
+.v-label + .v-src .v-src-head { padding-top: 8px; }
+.v-src + .v-label { border-top: 1px solid var(--line); }
+.v-src .v-text.is-table { white-space: normal; font-family: var(--sans); font-size: 14px; overflow-x: auto; }
+.v-src .v-text.is-table table { border-collapse: collapse; }
+.v-src .v-text.is-table th, .v-src .v-text.is-table td { border-bottom: 1px solid var(--line); padding: 5px 12px; text-align: left; vertical-align: top; }
 .src-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 6px 0 0 -6px; }
 .src-actions button { border: none; background: none; color: var(--muted); font-size: 12px; padding: 4px 6px; border-radius: 6px; cursor: pointer;
                       display: inline-flex; align-items: center; gap: 4px; }
@@ -2099,56 +2102,69 @@ function srcWarnings(s) {
   if (txt(s.older_edition_of)) out.push('⚠ Older edition; a newer one is in the library');
   return out;
 }
-function srcFullText(s) {
-  const t = txt(s.text), box = el('div', 'src-full');
-  // a table passage written as a Markdown table is shown as a table
-  if (txt(s.kind).toLowerCase() === 'table' && /^\s*\|.+\|\s*$/m.test(t) && /^\s*\|?\s*:?-{3,}:?\s*\|/m.test(t)) {
-    box.classList.add('is-table'); box.innerHTML = mdToSafeHtml(t);
-  } else box.textContent = t;
-  return box;
-}
-function srcCard(s, n, index, cited) {
-  const card = el('div', 'src-card'); card.id = `src-${index}-${n}`; card.dataset.n = String(n); card.tabIndex = -1;
+// The details of a source: the same on its card under the answer and in the right panel
+function srcTop(s, n, cited, withName) {   // [n] short name, printed pages ... Cited 2 times
   const top = el('div', 'src-top'), pages = srcPages(s);
-  top.append(el('span', 'src-n', String(n)), el('span', 'src-short', txt(s.short) || srcName(s)));
+  if (withName) top.append(el('span', 'src-n', String(n)), el('span', 'src-short', txt(s.short) || srcName(s)));
   if (pages) top.appendChild(el('span', '', pages));
   if (cited) top.appendChild(el('span', 'src-cited', cited === 1 ? 'Cited once' : `Cited ${cited} times`));
-  card.appendChild(top);
+  return top;
+}
+function srcMeta(s, into) {                // title and year, where in the document, author, badges, warnings
   const title = [txt(s.title), txt(s.edition_year)].filter(Boolean).join(' · ');
-  if (title) card.appendChild(el('div', 'src-title', title));
+  if (title) into.appendChild(el('div', 'src-title', title));
   const where = srcWhere(s), pdf = srcPdfPages(s);
   if (where || pdf) {
     const w = el('div', 'src-where', where);
     if (pdf) w.appendChild(el('span', 'pdf', (where ? ' · ' : '') + pdf));
-    card.appendChild(w);
+    into.appendChild(w);
   }
-  if (txt(s.article_author)) card.appendChild(el('div', 'src-author', txt(s.article_author)));
+  if (txt(s.article_author)) into.appendChild(el('div', 'src-author', txt(s.article_author)));
   const badges = srcBadges(s);
   if (badges.length) {
     const b = el('div', 'src-badges');
     badges.forEach(([t, c, tip]) => { const x = el('span', 'src-badge' + (c ? ' ' + c : ''), t); x.title = tip; b.appendChild(x); });
-    card.appendChild(b);
+    into.appendChild(b);
   }
-  srcWarnings(s).forEach(t => card.appendChild(el('div', 'src-warn', t)));
-  if (txt(s.snippet)) card.appendChild(el('div', 'src-snippet', txt(s.snippet)));
-  const actions = el('div', 'src-actions');
-  if (txt(s.text)) {
-    const more = el('button', '', 'Show full text'); more.type = 'button';
-    let full = null;
-    more.onclick = () => {
-      if (!full) { full = srcFullText(s); card.insertBefore(full, actions); } else full.hidden = !full.hidden;
-      more.textContent = full.hidden ? 'Show full text' : 'Hide full text';
-    };
-    actions.appendChild(more);
-  }
-  const ref = txt(s.ref) || `[${txt(s.short) || srcName(s)}${pages ? ', ' + pages : ''}]`;
+  srcWarnings(s).forEach(t => into.appendChild(el('div', 'src-warn', t)));
+}
+function srcCopyAndScore(s, actions) {     // Copy citation (the ready-made ref) and the relevance score
+  const pages = srcPages(s), ref = txt(s.ref) || `[${txt(s.short) || srcName(s)}${pages ? ', ' + pages : ''}]`;
   const copy = el('button', '', 'Copy citation'); copy.type = 'button'; copy.title = 'Copy ' + ref;
   copy.onclick = async () => { if (await copyText(ref)) { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy citation'; }, 1400); } };
   actions.appendChild(copy);
   const score = Number(s.score);
   if (s.score != null && s.score !== '' && isFinite(score)) actions.appendChild(el('span', 'src-score', 'Relevance ' + score.toFixed(2)));
+}
+function srcCard(s, n, index, cited) {
+  const card = el('div', 'src-card'); card.id = `src-${index}-${n}`; card.dataset.n = String(n); card.tabIndex = -1;
+  card.appendChild(srcTop(s, n, cited, true));
+  srcMeta(s, card);
+  if (txt(s.snippet)) card.appendChild(el('div', 'src-snippet', txt(s.snippet)));
+  const actions = el('div', 'src-actions');
+  if (txt(s.text)) {                        // the whole passage opens in the right panel (never inside the chat)
+    const more = el('button', '', 'Show full text'); more.type = 'button';
+    more.onclick = () => openViewer({ kind: 'v2source', source: s, n, index, cited });
+    actions.appendChild(more);
+  }
+  srcCopyAndScore(s, actions);
   card.appendChild(actions);
   return card;
+}
+// A source in the right panel: all the details of its card, then the whole passage. A table passage written as a
+// Markdown table is shown as a table (through the same cleaner as the answers); everything else is set as text.
+function srcPanelBlock(s, cited) {
+  const box = el('div', 'v-src'), head = el('div', 'v-src-head'), actions = el('div', 'src-actions');
+  head.appendChild(srcTop(s, null, cited, false));
+  srcMeta(s, head);
+  srcCopyAndScore(s, actions);
+  head.appendChild(actions);
+  const t = txt(s.text) || txt(s.snippet), text = el('div', 'v-text');
+  if (txt(s.kind).toLowerCase() === 'table' && /^\s*\|.+\|\s*$/m.test(t) && /^\s*\|?\s*:?-{3,}:?\s*\|/m.test(t)) {
+    text.classList.add('is-table'); text.innerHTML = mdToSafeHtml(t);
+  } else text.textContent = t;
+  box.append(head, text);
+  return box;
 }
 // Answers whose source cards are unfolded: kept when the chat is drawn again
 function openSourceKeys() { return window.__openSources || (window.__openSources = new Set()); }
@@ -2711,19 +2727,30 @@ function outputDownload(o) {
   saveBlob(new Blob([o.code], { type: 'text/plain' }), codeFile(o.lang, o.name));
 }
 // Documents fauji.ai searched in a chat, one entry per document with all its excerpts
-// (Sources from the new search: named by their short name, with the title; each excerpt is the full passage and its pages.)
+// (Sources from the new search: named by their short name, with the title. Each excerpt is the whole passage, with all its
+// details and how many times the chat's answers cite it.)
 function chatSources(msgs) {
   const map = new Map();
-  msgs.forEach(m => (m.sources || []).forEach(src => {
-    if (!src || typeof src !== 'object') return;
-    const v2 = txt(src.short) !== '';
-    const key = v2 ? 'v2:' + (txt(src.doc_id) || txt(src.short)) : srcName(src);
-    const e = map.get(key) || { name: v2 ? txt(src.short) : srcName(src), uploaded: !!src.uploaded, snippets: [], labels: [], full: v2,
-                                title: v2 ? [txt(src.title), txt(src.edition_year)].filter(Boolean).join(' · ') : '' };
-    const passage = v2 ? (txt(src.text) || txt(src.snippet)) : src.snippet;
-    if (passage && !e.snippets.includes(passage)) { e.snippets.push(passage); e.labels.push(v2 ? [srcPages(src), srcWhere(src)].filter(Boolean).join(' · ') : ''); }
-    map.set(key, e);
-  }));
+  msgs.forEach(m => {
+    const list = Array.isArray(m.sources) ? m.sources : [], counts = new Map();
+    if (isV2Sources(list)) (answerCitations(m.content || '', list, m.citations) || []).forEach(c => {
+      const n = c && c.source_n != null && c.source_n !== '' ? Number(c.source_n) : null;
+      if (n != null) counts.set(n, (counts.get(n) || 0) + 1);
+    });
+    list.forEach((src, i) => {
+      if (!src || typeof src !== 'object') return;
+      const v2 = txt(src.short) !== '';
+      const key = v2 ? 'v2:' + (txt(src.doc_id) || txt(src.short)) : srcName(src);
+      const e = map.get(key) || { name: v2 ? txt(src.short) : srcName(src), uploaded: !!src.uploaded, snippets: [], items: [],
+                                  title: v2 ? [txt(src.title), txt(src.edition_year)].filter(Boolean).join(' · ') : '' };
+      map.set(key, e);
+      const passage = v2 ? (txt(src.text) || txt(src.snippet)) : src.snippet;
+      if (!passage) return;
+      let k = e.snippets.indexOf(passage);
+      if (k < 0) { e.snippets.push(passage); if (v2) e.items.push({ s: src, cited: 0 }); k = e.snippets.length - 1; }
+      if (v2) e.items[k].cited += counts.get(srcN(src, i)) || 0;
+    });
+  });
   return [...map.values()];
 }
 const SKILL_NAMES = { patrol_planning: 'Patrol planner', aircraft: 'Aircraft specifications', range_map: 'Range map' };
@@ -2794,7 +2821,7 @@ function renderChatPanel() {
   if (!srcs.length && !skills.length) s3.appendChild(el('div', 'cp-empty', 'Documents fauji.ai searched, and Skills it used, will appear here.'));
   srcs.forEach(d => s3.appendChild(cpRow(fileIcon('src'), d.name,
     `${d.snippets.length} excerpt${d.snippets.length === 1 ? '' : 's'}` + (d.title ? ' · ' + d.title : '') + (d.uploaded ? ' · your document' : ''),
-    () => openViewer({ kind: 'sourceDoc', name: d.name, uploaded: d.uploaded, snippets: d.snippets, labels: d.labels, full: d.full, title: d.title }, { from: 'chat' }))));
+    () => openViewer({ kind: 'sourceDoc', name: d.name, uploaded: d.uploaded, snippets: d.snippets, items: d.items, title: d.title }, { from: 'chat' }))));
   skills.forEach(k => {
     const ic = el('span', 'ficon skill', 'SK');
     s3.appendChild(cpRow(ic, SKILL_NAMES[k] || k, 'Skill · opens the Skills panel', () => openSkill(k)));
@@ -2973,7 +3000,8 @@ async function renderFiles() {
 }
 
 // ---------------------------------------------------------------- right-side viewer (sources, files, code, tables)
-// Items: {kind:'source', source, n} | {kind:'file', file} | {kind:'code', code, lang, title} | {kind:'table', html, csv, title}
+// Items: {kind:'source', source, n} | {kind:'v2source', source, n, index, cited} (new search) | {kind:'sourceDoc', ...}
+//        | {kind:'file', file} | {kind:'code', code, lang, title} | {kind:'table', html, csv, title}
 // Only one right panel at a time: opening the viewer closes the Skills panel, and the other way round.
 const layoutEl = document.getElementById('layout');
 const viewPanel = document.getElementById('viewPanel'), viewDivider = document.getElementById('viewDivider');
@@ -2981,6 +3009,7 @@ let viewItems = [], viewActive = -1, viewUrl = null;
 
 function itemKey(it) {
   if (it.kind === 'sourceDoc') return 'srcdoc:' + it.name;
+  if (it.kind === 'v2source') return 'v2src:' + it.index + ':' + it.n + ':' + (txt(it.source.chunk_id) || txt(it.source.ref));
   if (it.kind === 'source') return 'src:' + (it.source.doc_id || '') + ':' + (it.source.snippet || '').slice(0, 80);
   if (it.kind === 'file') return 'file:' + it.file.name + ':' + it.file.size;
   if (it.kind === 'report') { let h = 0; for (const ch of it.raw || '') h = (h * 31 + ch.charCodeAt(0)) | 0; return 'report:' + (it.raw || '').length + ':' + h; }
@@ -2989,11 +3018,12 @@ function itemKey(it) {
 function itemTitle(it) {
   if (it.kind === 'sourceDoc') return it.name;
   if (it.kind === 'source') return srcName(it.source);
+  if (it.kind === 'v2source') return txt(it.source.short) || srcName(it.source);
   if (it.kind === 'file') return it.file.name;
   return it.title;
 }
 function itemIcon(it) {
-  return it.kind === 'source' || it.kind === 'sourceDoc' ? 'src' : it.kind === 'file' ? fileType(it.file.name) : it.kind === 'report' ? 'pdf' : it.kind;
+  return it.kind === 'source' || it.kind === 'sourceDoc' || it.kind === 'v2source' ? 'src' : it.kind === 'file' ? fileType(it.file.name) : it.kind === 'report' ? 'pdf' : it.kind;
 }
 let viewBack = false;                     // opened from "This chat": the viewer shows a back arrow
 function openViewer(item, opts) {
@@ -3082,10 +3112,17 @@ function renderViewer() {
     const note = el('div', 'v-note', 'The server sends only this excerpt. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).');
     body.append(el('div', 'v-label', 'Excerpt used for this answer'), el('div', 'v-text', (s.snippet || '') + ' …'), note);
     setCopy(s.snippet || '');
+  } else if (it.kind === 'v2source') {             // new search: "Show full text" on a source card
+    const s = it.source;
+    sub.textContent = `Source ${it.n}` + (s.block === 'doctrine' ? ' · Governing doctrine' : s.block === 'evidence' ? ' · Supporting evidence' : '');
+    body.append(srcPanelBlock(s, it.cited),
+      el('div', 'v-note', 'The server sends this passage, not the whole document. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).'));
+    setCopy(txt(s.text) || txt(s.snippet));
   } else if (it.kind === 'sourceDoc') {
     sub.textContent = (it.title ? it.title + ' · ' : '') + `${it.snippets.length} excerpt${it.snippets.length === 1 ? '' : 's'} used in this chat` + (it.uploaded ? ' · your attached document' : ' · doctrine library');
-    it.snippets.forEach((sn, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}` + (it.labels && it.labels[i] ? ' · ' + it.labels[i] : '')),
-                                               el('div', 'v-text', it.full ? sn : sn + ' …')));     // new search: whole passages
+    if (it.items && it.items.length)                // new search: each passage with all its details
+      it.items.forEach((x, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}`), srcPanelBlock(x.s, x.cited)));
+    else it.snippets.forEach((sn, i) => body.append(el('div', 'v-label', `Excerpt ${i + 1}`), el('div', 'v-text', sn + ' …')));
     body.append(el('div', 'v-note', 'The server sends only these excerpts. To show the whole document here, the server needs to provide the file (for example GET /documents/<doc_id>).'));
     setCopy(it.snippets.join('\n\n'));
   } else if (it.kind === 'code') {
