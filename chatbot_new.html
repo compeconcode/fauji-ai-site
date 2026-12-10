@@ -291,6 +291,19 @@ body:has(#stopBtn:not(:disabled)) .msg.assistant .response:empty::after {
 .map-card .mc-lines { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
 .map-card .mc-more { list-style: none; color: var(--muted); }
 .map-card.bad .mc-icon { background: #fdecea; color: #c0392b; }
+.map-card .mc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.map-card .mc-actions .mc-open, .v-report-actions .mc-open { display: inline-flex; align-items: center; gap: 6px; }
+.mc-open:disabled { opacity: .6; cursor: progress; }
+.map-card .mc-err { font-size: 13px; color: #c0392b; margin-top: 6px; overflow-wrap: anywhere; }
+.map-card .mc-err:empty { display: none; }
+.v-report-actions { position: absolute; top: 0; left: 0; right: 0; height: 46px; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.v-report-actions .mc-open { flex: none; border: 1px solid var(--green); color: var(--green); background: var(--surface); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.v-report-actions .mc-open:hover { background: var(--green-soft); }
+.v-report-msg { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.v-report-msg.err { color: #c0392b; white-space: normal; }
+#vBody iframe.v-report-frame { top: 46px; height: calc(100% - 46px); background: #e4e7eb; }
+.fv-err { color: #c0392b; font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+.fv-err:empty { display: none; }
 #skillOffer { background: var(--green-soft); }
 
 /* ---------------------------------------------------------------- file / source viewer (right panel) */
@@ -737,6 +750,21 @@ const LOCAL = !MOCK && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostna
 // Markdown from the model (or from a file) is turned into HTML and cleaned (DOMPurify) before it is shown, so a
 // <script> or onerror=... that ends up in an answer cannot run in the page.
 function mdToSafeHtml(text) { return DOMPurify.sanitize(marked.parse(text || ''), { USE_PROFILES: { html: true } }); }
+
+// A code block can carry a file name after its language (```python fuel_calc.py). The name goes on the <code> as
+// data-file, and Download, the viewer and the Files page use it. Only plain names with an extension are taken
+// (letters, digits, dot, dash, underscore), so a name can never point into another folder.
+function codeFileName(info) {
+  const n = (String(info || '').trim().split(/\s+/)[1] || '').replace(/^(?:file|filename|name|title)=/i, '').replace(/^["']|["']$/g, '');
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(n) && /\.[A-Za-z0-9]{1,10}$/.test(n) ? n : '';
+}
+marked.use({ renderer: { code(code, info, escaped) {
+  const html = marked.Renderer.prototype.code.call(this, code, info, escaped);
+  const name = codeFileName(info);
+  return name ? html.replace('<code', '<code data-file="' + name + '"') : html;
+} } });
+const CODE_EXT = { python: 'py', javascript: 'js', typescript: 'ts', bash: 'sh', shell: 'sh', json: 'json', html: 'html', css: 'css', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp' };
+const codeFile = (lang, name) => name || ('snippet.' + (CODE_EXT[lang] || 'txt'));
 
 // ---------------------------------------------------------------- icons
 const _svg = (p, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -1510,9 +1538,11 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources)
 // A ```fauji-map block (JSON: base, rings, places) is shown as a card; "Open map" opens it in the Range map skill.
 // Distances on the card are worked out here, exactly (skills/range_core.js), not taken from the text.
 const MAP_FENCE = /```fauji-map[ \t]*\r?\n[\s\S]*?(?:\r?\n```|$)/g;
+const REPORT_FENCE = /```fauji-report[ \t]*\r?\n[\s\S]*?(?:\r?\n```|$)/g;
 const splitMapBlocks = s => window.FaujiRange ? window.FaujiRange.splitBlocks(s || '') : [{ text: s || '' }];
 const stripMapJson = s => String(s || '').replace(MAP_FENCE, ' ').trim();
-const hideMapJson = s => String(s || '').replace(MAP_FENCE, '\n\n*Drawing the range map…*\n\n');   // while the answer streams
+const hideMapJson = s => String(s || '').replace(MAP_FENCE, '\n\n*Drawing the range map…*\n\n')    // while the answer streams
+  .replace(REPORT_FENCE, '\n\n*Writing the report…*\n\n');
 function mapCard(raw) {
   const R = window.FaujiRange;
   const card = el('div', 'map-card');
@@ -1545,22 +1575,153 @@ function mapCard(raw) {
   return card;
 }
 
+// ---------------------------------------------------------------- reports in messages
+// A ```fauji-report block (one JSON object in the fauji-report format) is shown as a card. Preview shows the A4 pages
+// in the right panel; Save as PDF prints them (the browser makes the PDF, in the JF-17 layout); Save as Word builds a
+// .docx in the browser. skills/report/ holds the code, the look and the fonts. Nothing is sent anywhere.
+const REPORT_BASE = 'skills/report/';
+const DOC_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>';
+let reportBorders = null;
+function reportCtx(spec) {            // country borders for range maps: fetched once, and only for a report that has a map
+  if (!spec.sections.some(s => s.blocks.some(b => b.type === 'range_map' && b.map))) return Promise.resolve({ base: REPORT_BASE });
+  if (!reportBorders) reportBorders = fetch('skills/data/borders_india_view.json')
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(e => { reportBorders = null; throw new Error('the map borders could not be loaded (' + e.message + ')'); });
+  return reportBorders.then(borders => ({ borders, base: REPORT_BASE }));
+}
+const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// The report's pages in an iframe that loads report.css and the report fonts; it is shown (Preview) or kept off screen to print
+async function reportFrame(spec, frame) {
+  const ctx = await reportCtx(spec);
+  await new Promise(resolve => {
+    frame.addEventListener('load', () => resolve(), { once: true });
+    frame.srcdoc = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + escHtml(FaujiReport.fileName(spec)) + '</title>' +
+      '<link rel="stylesheet" href="' + REPORT_BASE + 'report.css"></head><body class="report"><main id="doc"></main></body></html>';
+  });
+  const d = frame.contentDocument;
+  // the fonts first, so the pages are measured with the letters they will print with
+  await Promise.all(['400 10pt FaujiSans', '700 10pt FaujiSans', 'italic 400 10pt FaujiSans'].map(f => d.fonts.load(f).catch(() => null)));
+  FaujiReport.render(spec, d.getElementById('doc'), ctx);
+  await d.fonts.ready;
+  return frame;
+}
+function fitReport(frame) {           // the A4 sheets (210 mm plus the grey desk round them) fill the panel's width
+  const d = frame.contentDocument;
+  if (!d || !d.documentElement || !frame.clientWidth) return;
+  d.documentElement.style.setProperty('--fit', String(Math.max(0.3, Math.min(1.25, (frame.clientWidth - 6) / 830))));
+}
+let printFrame = null, printQueue = Promise.resolve();
+function printReport(spec) {          // one at a time: the off-screen page is reused for every report
+  // Phones and tablets print a whole tab more reliably than a frame inside the page, so there the pages open in a new
+  // tab and print from it. The tab is opened now, while the tap still counts, so a pop-up blocker does not stop it.
+  const tab = window.matchMedia && matchMedia('(pointer: coarse)').matches ? window.open('', '_blank') : null;
+  if (tab) try { tab.document.write('<!DOCTYPE html><title>Preparing the report</title><p style="font: 16px sans-serif; padding: 20px">Preparing the report…</p>'); } catch (e) {}
+  const job = printQueue.then(async () => {
+    if (!printFrame) {
+      printFrame = document.createElement('iframe');
+      printFrame.title = 'Report pages for printing'; printFrame.tabIndex = -1; printFrame.setAttribute('aria-hidden', 'true');
+      printFrame.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 820px; height: 1160px; border: 0;';
+      document.body.appendChild(printFrame);
+    }
+    try { await reportFrame(spec, printFrame); } catch (e) { if (tab) tab.close(); throw e; }
+    if (tab && !tab.closed) {
+      const html = '<!DOCTYPE html>' + printFrame.contentDocument.documentElement.outerHTML
+        .replace('<head>', '<head><base href="' + escHtml(location.href) + '">');
+      tab.document.open(); tab.document.write(html); tab.document.close();
+      if (tab.document.readyState !== 'complete') await new Promise(r => tab.addEventListener('load', r, { once: true }));
+      await tab.document.fonts.ready;
+      tab.focus(); tab.print();
+      return;
+    }
+    const w = printFrame.contentWindow, title = document.title;
+    let restored = false;
+    const restore = () => { if (!restored) { restored = true; document.title = title; } };
+    document.title = FaujiReport.fileName(spec);          // the print window suggests the PDF's name from the title
+    w.addEventListener('afterprint', restore, { once: true });
+    try { w.focus(); w.print(); } finally { setTimeout(restore, 0); }
+  });
+  printQueue = job.catch(() => {});
+  return job;
+}
+let wordTools = null;
+function loadWordTools() {            // the docx library (300 KB) and the Word builder load the first time they are needed
+  if (!wordTools) wordTools = (window.docx ? Promise.resolve() : loadScript('vendor/docx-9.16.2.min.js'))
+    .then(() => (window.FaujiReportWord ? null : loadScript(REPORT_BASE + 'report_word.js')))
+    .catch(() => { wordTools = null; throw new Error('the Word tools could not be loaded'); });
+  return wordTools;
+}
+async function saveReportWord(spec) {
+  await loadWordTools();
+  const ctx = await reportCtx(spec);
+  const blob = await FaujiReportWord.build(spec, ctx);
+  saveBlob(blob, FaujiReport.fileName(spec) + '.docx');
+}
+// A report button's job: the button says "…" while it works, and a problem is shown in plain words in errBox
+async function reportJob(btn, fn, errBox, what) {
+  if (btn.disabled) return;
+  const words = btn.lastChild && btn.lastChild.nodeType === 3 ? btn.lastChild : null, text = words ? words.textContent : '';
+  btn.disabled = true; if (words) words.textContent = text + '…';
+  if (errBox) { errBox.textContent = ''; errBox.classList.remove('err'); }
+  try { await fn(); }
+  catch (e) {
+    const msg = 'Could not ' + what + ': ' + ((e && e.message) || e) + '.';
+    if (errBox) { errBox.textContent = msg; errBox.classList.add('err'); } else btn.title = msg;
+  } finally { btn.disabled = false; if (words) words.textContent = text; }
+}
+function reportBtn(label, icon, what, fn, errBox) {
+  const b = el('button', 'mc-open'); b.type = 'button'; b.innerHTML = icon; b.appendChild(document.createTextNode(' ' + label));
+  b.onclick = () => reportJob(b, fn, errBox(), what);
+  return b;
+}
+function reportCard(raw) {
+  const card = el('div', 'map-card report');
+  const head = el('div', 'mc-head');
+  const icon = el('span', 'mc-icon'); icon.innerHTML = DOC_ICON;
+  const titles = el('div', 'mc-titles');
+  head.append(icon, titles);
+  card.appendChild(head);
+  const got = window.FaujiReport ? FaujiReport.parse(raw) : { error: 'the report tools did not load' };
+  if (got.error) {
+    titles.append(el('div', 'mc-title', 'Report'), el('div', 'mc-sub', 'This report could not be read: ' + got.error));
+    card.classList.add('bad');
+    return card;
+  }
+  const spec = got.spec;
+  titles.append(el('div', 'mc-title', spec.title), el('div', 'mc-sub', reportSub(spec)));
+  const err = el('div', 'mc-err'), acts = el('div', 'mc-actions');
+  acts.append(reportBtn('Preview', ICON.open, 'show the pages', () => openViewer({ kind: 'report', spec, raw, title: spec.title }), () => err),
+              reportBtn('Save as PDF', ICON.dlSm, 'make the PDF', () => printReport(spec), () => err),
+              reportBtn('Save as Word', ICON.dlSm, 'make the Word file', () => saveReportWord(spec), () => err));
+  card.append(acts, err);
+  return card;
+}
+function reportSub(spec) {            // "Report · Bottom line · Launch radius …", short enough for one or two lines
+  const heads = spec.sections.map(x => x.heading).filter(Boolean);
+  let sub = 'Report · ' + (heads.length ? heads.join(' · ') : spec.sections.length + ' section' + (spec.sections.length === 1 ? '' : 's'));
+  if (sub.length > 160) sub = sub.slice(0, 157).replace(/\s+\S*$/, '') + '…';
+  return sub;
+}
+
 // Code blocks and tables in an answer get a header with Copy and "Open" (opens them in the right panel)
 function enhanceAnswer(root) {
   root.querySelectorAll('pre > code').forEach(code => {
     const pre = code.parentElement;
     const lang = ((code.className.match(/language-([\w+-]+)/) || [])[1]) || '';
     if (lang === 'fauji-map') { pre.replaceWith(mapCard(code.textContent)); return; }
+    if (lang === 'fauji-report') { pre.replaceWith(reportCard(code.textContent)); return; }
+    const fname = code.dataset.file || '';
     const text = code.textContent.replace(/\n$/, '');
     const block = document.createElement('div'); block.className = 'block';
     const head = document.createElement('div'); head.className = 'block-head';
-    const label = document.createElement('span'); label.textContent = lang || 'code';
+    const label = document.createElement('span'); label.textContent = fname || lang || 'code';
     const grow = document.createElement('span'); grow.className = 'grow';
     const copyB = document.createElement('button'); copyB.innerHTML = ICON.copySm + ' Copy';
     copyB.onclick = async () => { if (await copyText(text)) { copyB.innerHTML = ICON.copySm + ' Copied'; setTimeout(() => copyB.innerHTML = ICON.copySm + ' Copy', 1500); } };
     const openB = document.createElement('button'); openB.innerHTML = ICON.open + ' Open';
-    openB.onclick = () => openViewer({ kind: 'code', lang, code: text, title: (lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet' });
-    head.append(label, grow, copyB, openB);
+    openB.onclick = () => openViewer({ kind: 'code', lang, name: fname, code: text, title: fname || ((lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet') });
+    const dlB = document.createElement('button'); dlB.innerHTML = ICON.dlSm + ' Download'; dlB.title = 'Download as ' + codeFile(lang, fname);
+    dlB.onclick = () => saveBlob(new Blob([text], { type: 'text/plain' }), codeFile(lang, fname));
+    head.append(label, grow, copyB, dlB, openB);
     pre.replaceWith(block); block.append(head, pre);
     highlightLater(code, lang);
   });
@@ -2114,7 +2275,7 @@ async function openFileRef(ref, opts) {
   else notice(`${ref.name} is no longer in Files.`);
 }
 
-// Code blocks and tables in a chat's answers ("Made by fauji.ai")
+// Reports, code blocks and tables in a chat's answers ("Made by fauji.ai")
 function chatOutputs(msgs) {
   const out = [];
   const plain = x => String(x || '').replace(/\*\*|__|`/g, '').trim();
@@ -2123,9 +2284,15 @@ function chatOutputs(msgs) {
     let tokens; try { tokens = marked.lexer(m.content); } catch (e) { return; }
     const walk = list => (list || []).forEach(t => {
       if (t.type === 'code') {
-        const lang = String(t.lang || '').trim().split(/\s+/)[0];
+        const info = String(t.lang || '').trim(), lang = info.split(/\s+/)[0];
         if (lang === 'fauji-map') return;                    // a range map, shown as a card in the chat
-        out.push({ kind: 'code', lang, code: t.text, msgIndex: i, title: (lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet' });
+        if (lang === 'fauji-report') {                       // a report (one that cannot be read is left out)
+          const got = window.FaujiReport ? FaujiReport.parse(t.text) : { error: 'not loaded' };
+          if (!got.error) out.push({ kind: 'report', spec: got.spec, raw: t.text, msgIndex: i, title: got.spec.title });
+          return;
+        }
+        const name = codeFileName(info);
+        out.push({ kind: 'code', lang, name, code: t.text, msgIndex: i, title: name || ((lang ? lang[0].toUpperCase() + lang.slice(1) : 'Code') + ' snippet') });
       } else if (t.type === 'table') {
         const rows = [t.header.map(c => plain(c.text)), ...t.rows.map(r => r.map(c => plain(c.text)))];
         out.push({ kind: 'table', html: mdToSafeHtml(t.raw), csv: rowsToCsv(rows), rows: rows.length - 1, msgIndex: i,
@@ -2137,12 +2304,13 @@ function chatOutputs(msgs) {
   });
   return out;
 }
-const outputItem = o => o.kind === 'code' ? { kind: 'code', lang: o.lang, code: o.code, title: o.title } : { kind: 'table', html: o.html, csv: o.csv, title: o.title };
-const outputSub = o => o.kind === 'code' ? `${o.lang || 'code'} · ${o.code.split('\n').length} lines` : `Table · ${o.rows} row${o.rows === 1 ? '' : 's'}`;
+const outputItem = o => o.kind === 'code' ? { kind: 'code', lang: o.lang, name: o.name, code: o.code, title: o.title }
+  : o.kind === 'report' ? { kind: 'report', spec: o.spec, raw: o.raw, title: o.title } : { kind: 'table', html: o.html, csv: o.csv, title: o.title };
+const outputSub = o => o.kind === 'code' ? `${o.lang || 'code'} · ${o.code.split('\n').length} lines` : o.kind === 'report' ? reportSub(o.spec)
+  : `Table · ${o.rows} row${o.rows === 1 ? '' : 's'}`;
 function outputDownload(o) {
   if (o.kind === 'table') return saveBlob(new Blob([o.csv], { type: 'text/csv' }), 'table.csv');
-  const ext = { python: 'py', javascript: 'js', typescript: 'ts', bash: 'sh', shell: 'sh', json: 'json', html: 'html', css: 'css', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp' }[o.lang] || 'txt';
-  saveBlob(new Blob([o.code], { type: 'text/plain' }), 'snippet.' + ext);
+  saveBlob(new Blob([o.code], { type: 'text/plain' }), codeFile(o.lang, o.name));
 }
 // Documents fauji.ai searched in a chat, one entry per document with all its excerpts
 function chatSources(msgs) {
@@ -2189,12 +2357,14 @@ function renderChatPanel() {
 
   const outs = chatOutputs(messages);
   const s1 = section('Outputs');
-  if (!outs.length) s1.appendChild(el('div', 'cp-empty', "Code and tables from fauji.ai's answers in this chat will appear here."));
+  if (!outs.length) s1.appendChild(el('div', 'cp-empty', "Reports, code and tables from fauji.ai's answers in this chat will appear here."));
   else {
     const grid = el('div', 'cp-grid');
     outs.forEach(o => {
       const card = el('button', 'cp-card'); card.type = 'button'; card.title = o.title;
-      const prev = o.kind === 'code' ? o.code.split('\n').slice(0, 6).join('\n') : o.csv.split('\n').slice(0, 5).map(l => l.split(',').join('   ')).join('\n');
+      const prev = o.kind === 'code' ? o.code.split('\n').slice(0, 6).join('\n')
+        : o.kind === 'report' ? [o.spec.title].concat(o.spec.sections.map(x => x.heading).filter(Boolean)).slice(0, 5).join('\n')
+        : o.csv.split('\n').slice(0, 5).map(l => l.split(',').join('   ')).join('\n');
       const cap = el('div', 'cap'); cap.append(el('span', 't', o.title), el('span', 's', outputSub(o)));
       card.append(el('div', 'prev', prev), cap);
       card.onclick = () => openViewer(outputItem(o), { from: 'chat' });
@@ -2240,7 +2410,7 @@ let fvTab = 'uploads', fvType = 'all', fvToken = 0;
 let fvOutputs = null;                  // "Made by fauji.ai": read again each time the tab is opened
 const OUTPUT_CHATS = 20;               // ...from this many of your most recent chats
 const UPLOAD_GROUPS = [['all', 'All'], ['pdf', 'PDF'], ['docx', 'Word'], ['sheet', 'Excel & CSV'], ['code', 'Code'], ['image', 'Images'], ['text', 'Text']];
-const OUTPUT_GROUPS = [['all', 'All'], ['code', 'Code'], ['table', 'Tables']];
+const OUTPUT_GROUPS = [['all', 'All'], ['report', 'Reports'], ['code', 'Code'], ['table', 'Tables']];
 const groupOf = kind => (kind === 'excel' || kind === 'csv') ? 'sheet' : (kind === 'txt' || kind === 'md' || kind === 'html') ? 'text' : kind;
 function openFiles() {
   closeViewer(); closeChatPanel();
@@ -2309,7 +2479,7 @@ async function renderFiles() {
   } else {
     if (!fvOutputs) {
       filtersEl.innerHTML = ''; footEl.innerHTML = ''; listEl.innerHTML = '';
-      listEl.appendChild(el('div', 'fv-empty', 'Looking for code and tables in your recent chats…'));
+      listEl.appendChild(el('div', 'fv-empty', 'Looking for reports, code and tables in your recent chats…'));
       const res = await recentChats(token);
       if (token !== fvToken) return;
       fvOutputs = res;
@@ -2332,7 +2502,7 @@ async function renderFiles() {
   if (failed) listEl.appendChild(el('div', 'fv-empty', 'Files are not available in this browser (for example in a private window).'));
   else if (!items.length) listEl.appendChild(el('div', 'fv-empty', fvTab === 'uploads'
     ? 'No files yet. Every file you attach in a chat is kept here until you delete it.'
-    : "Nothing yet. Code and tables from fauji.ai's answers in your recent chats appear here."));
+    : "Nothing yet. Reports, code and tables from fauji.ai's answers in your recent chats appear here."));
   else if (!shown.length) listEl.appendChild(el('div', 'fv-empty', 'No matching files.'));
   shown.forEach(it => {
     const row = el('div', 'fv-row'), m = el('div', 'm'), acts = el('div', 'acts');
@@ -2357,9 +2527,17 @@ async function renderFiles() {
       const t = el('button', 't', o.title); t.type = 'button'; t.onclick = open;
       const sub = el('div', 's', outputSub(o)); chatLink(sub, it.chat);
       m.append(t, sub);
-      const copyB = fvAct(ICON.copySm, 'Copy', async () => { if (await copyText(o.kind === 'code' ? o.code : o.csv)) { copyB.lastChild.textContent = 'Copied'; setTimeout(() => copyB.lastChild.textContent = 'Copy', 1500); } });
-      acts.append(fvAct(ICON.open, 'Open', open), copyB, fvAct(ICON.dlSm, 'Download', () => outputDownload(o)));
-      row.append(fileIcon(o.kind === 'code' ? 'code' : 'table'), m, acts);
+      if (o.kind === 'report') {
+        const err = el('div', 'fv-err'); m.appendChild(err);
+        const pdfB = fvAct(ICON.dlSm, 'Save as PDF', () => reportJob(pdfB, () => printReport(o.spec), err, 'make the PDF'));
+        const wordB = fvAct(ICON.dlSm, 'Save as Word', () => reportJob(wordB, () => saveReportWord(o.spec), err, 'make the Word file'));
+        acts.append(fvAct(ICON.open, 'Preview', open), pdfB, wordB);
+        row.append(fileIcon('pdf'), m, acts);
+      } else {
+        const copyB = fvAct(ICON.copySm, 'Copy', async () => { if (await copyText(o.kind === 'code' ? o.code : o.csv)) { copyB.lastChild.textContent = 'Copied'; setTimeout(() => copyB.lastChild.textContent = 'Copy', 1500); } });
+        acts.append(fvAct(ICON.open, 'Open', open), copyB, fvAct(ICON.dlSm, 'Download', () => outputDownload(o)));
+        row.append(fileIcon(o.kind === 'code' ? 'code' : 'table'), m, acts);
+      }
     }
     listEl.appendChild(row);
   });
@@ -2367,7 +2545,7 @@ async function renderFiles() {
   footEl.innerHTML = '';
   if (fvTab === 'outputs') {
     const n = fvOutputs.total, bad = fvOutputs.failed.length;
-    let info = n ? `From your ${n === 1 ? 'most recent chat' : n + ' most recent chats'}. Deleting a chat removes its code and tables from here.` : '';
+    let info = n ? `From your ${n === 1 ? 'most recent chat' : n + ' most recent chats'}. Deleting a chat removes its reports, code and tables from here.` : '';
     if (bad) info += ` ${bad} chat${bad === 1 ? '' : 's'} could not be read (history unavailable): open the tab again to retry.`;
     else if (historyState === 'failed') info += ' History unavailable: only the chats of this visit are included.';
     if (info) footEl.appendChild(el('span', null, info.trim()));
@@ -2402,6 +2580,7 @@ function itemKey(it) {
   if (it.kind === 'sourceDoc') return 'srcdoc:' + it.name;
   if (it.kind === 'source') return 'src:' + (it.source.doc_id || '') + ':' + (it.source.snippet || '').slice(0, 80);
   if (it.kind === 'file') return 'file:' + it.file.name + ':' + it.file.size;
+  if (it.kind === 'report') { let h = 0; for (const ch of it.raw || '') h = (h * 31 + ch.charCodeAt(0)) | 0; return 'report:' + (it.raw || '').length + ':' + h; }
   return it.kind + ':' + (it.code || it.csv || '').slice(0, 200);
 }
 function itemTitle(it) {
@@ -2411,7 +2590,7 @@ function itemTitle(it) {
   return it.title;
 }
 function itemIcon(it) {
-  return it.kind === 'source' || it.kind === 'sourceDoc' ? 'src' : it.kind === 'file' ? fileType(it.file.name) : it.kind;
+  return it.kind === 'source' || it.kind === 'sourceDoc' ? 'src' : it.kind === 'file' ? fileType(it.file.name) : it.kind === 'report' ? 'pdf' : it.kind;
 }
 let viewBack = false;                     // opened from "This chat": the viewer shows a back arrow
 function openViewer(item, opts) {
@@ -2509,8 +2688,20 @@ function renderViewer() {
     sub.textContent = (it.lang || 'code') + ' · ' + it.code.split('\n').length + ' lines';
     showCode(body, it.code, it.lang);
     setCopy(it.code);
-    const ext = { python: 'py', javascript: 'js', typescript: 'ts', bash: 'sh', shell: 'sh', json: 'json', html: 'html', css: 'css', sql: 'sql', java: 'java', c: 'c', cpp: 'cpp' }[it.lang] || 'txt';
-    download = { name: 'snippet.' + ext, blob: new Blob([it.code], { type: 'text/plain' }) };
+    download = { name: codeFile(it.lang, it.name), blob: new Blob([it.code], { type: 'text/plain' }) };
+  } else if (it.kind === 'report') {
+    sub.textContent = 'Report · A4 pages as they will print';
+    const bar = el('div', 'v-report-actions'), msg = el('span', 'v-report-msg', 'Preparing the pages…');
+    bar.append(reportBtn('Save as PDF', ICON.dlSm, 'make the PDF', () => printReport(it.spec), () => msg),
+               reportBtn('Save as Word', ICON.dlSm, 'make the Word file', () => saveReportWord(it.spec), () => msg), msg);
+    const fr = el('iframe', 'v-report-frame'); fr.title = it.title;
+    body.append(bar, fr);
+    reportFrame(it.spec, fr).then(() => {
+      if (token !== renderToken) return;
+      if (!msg.classList.contains('err')) msg.textContent = '';
+      fitReport(fr);
+      if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (fr.isConnected) fitReport(fr); else ro.disconnect(); }); ro.observe(fr); }
+    }).catch(e => { if (token === renderToken) { msg.textContent = 'The pages could not be shown: ' + ((e && e.message) || e) + '.'; msg.classList.add('err'); } });
   } else if (it.kind === 'table') {
     sub.textContent = 'Table · ' + (it.csv.split('\n').length - 1) + ' rows';
     const wrap = el('div', 'v-table');
@@ -2762,6 +2953,16 @@ function mockHistory(path, init, json) {
 // Demo: a question about range or reach gets a worked answer with a range map. The real server will do this with
 // geo_rings.py and the 7.1 radius tool; here the bases named in the question are looked up in skills/data/bases.json.
 const DEMO_RANGE_Q = /\b(range|reach|strike|radius|rings?|how far)\b/i;
+// Demo: a request for a report, a PDF or a Word file gets the JF-17 sample report (skills/report/demo_report.json),
+// written in the fauji-report format that the real model will use. A question about an attached file is not one.
+const DEMO_REPORT_Q = /\breports?\b|\b(?:make|create|generate|write|give|export|save|send)\b[^.?!]*\b(?:pdf|docx|word (?:file|document))\b/i;
+async function demoReportAnswer() {
+  const r = await fetch(REPORT_BASE + 'demo_report.json');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return '*Demo answer: the real server is not connected in demo mode. This is the JF-17 sample report, in the format the model will use.*\n\n' +
+    'Here is the report. **Preview** shows its pages; **Save as PDF** and **Save as Word** make the files.\n\n' +
+    '```fauji-report\n' + (await r.text()).trim() + '\n```\n';
+}
 async function demoRangeAnswer(q) {
   const R = window.FaujiRange;
   const text = stripMapJson(q);
@@ -2813,7 +3014,8 @@ function mockServer(url, init) {
     const turnId = 'demo-' + Math.random().toString(36).slice(2, 10);
     let skill = body.plan_context ? 'patrol_planning' : (body.aircraft_ids ? 'aircraft' : null);
     const q = body.messages[body.messages.length - 1].content;
-    const rangeQ = !skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q);
+    const reportQ = !skill && !(body.doc_ids && body.doc_ids.length) && DEMO_REPORT_Q.test(stripMapJson(q) || '');
+    const rangeQ = !reportQ && (!skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q));
     if (rangeQ) skill = 'range_map';
     const earlier = body.messages.filter(m => m.role === 'user').length - 1;
     const plainAnswer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
@@ -2821,7 +3023,7 @@ function mockServer(url, init) {
       `You asked: **${q.replace(/[*_`]/g, '')}**\n\nA joint doctrine sets out how the services plan and fight together. Key points:\n\n` +
       `1. **Integration** of land, sea, air, cyber and space.\n2. **Decentralised mission command** for faster decisions.\n3. **Self-reliance** in critical technology.\n\n` +
       `| Domain | Lead service | Example |\n|---|---|---|\n| Land | Army | Manoeuvre |\n| Air | Air Force | Air defence |\n| Sea | Navy | Sea control |\n\n` +
-      '```python\n# demo code block: opens in the side panel with "Open"\ndef coverage(hours, period=24):\n    return round(hours / period, 3)\n\nprint(coverage(15))\n```\n';
+      '```python coverage.py\n# demo code block: opens in the side panel with "Open"\ndef coverage(hours, period=24):\n    return round(hours / period, 3)\n\nprint(coverage(15))\n```\n';
     const sources = [
       { doc_id: 'demo_joint_doctrine_mdo', snippet: 'DEMO EXCERPT. A joint doctrine for multi-domain operations sets out how the services integrate effects across land, sea, air, cyber and space.' },
       { doc_id: 'demo_usi_journal', snippet: 'DEMO EXCERPT. Decentralised mission command allows commanders at each level to act on intent without waiting for orders.' },
@@ -2831,7 +3033,7 @@ function mockServer(url, init) {
       const up = (window.__mockUploads || {})[id] || {};
       sources.unshift({ doc_id: up.name || id, uploaded: true, snippet: 'DEMO EXCERPT from your attached file: ' + (up.preview || '').slice(0, 220) });
     });
-    const answerP = rangeQ ? demoRangeAnswer(q).catch(() => plainAnswer) : Promise.resolve(plainAnswer);
+    const answerP = reportQ ? demoReportAnswer().catch(() => plainAnswer) : rangeQ ? demoRangeAnswer(q).catch(() => plainAnswer) : Promise.resolve(plainAnswer);
     const enc = new TextEncoder();
     const signal = init.signal;
     const keep = (content, truncated) => demoKeep(body, { role: 'assistant', content, turn_id: turnId, truncated, vote: null, skill, sources });
@@ -2839,13 +3041,14 @@ function mockServer(url, init) {
       async start(ctrl) {
         const answer = await answerP;
         const words = answer.split(/(\s+)/);
-        if (rangeQ) sources.length = 0;                       // the range demo does not search documents
+        if (rangeQ || reportQ) sources.length = 0;            // the range and report demos do not search documents
         ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, sources }) + '\n'));
         await new Promise(r => setTimeout(r, 500));
         let sent = '';
-        for (let i = 0; i < words.length; i += 3) {
+        const step = reportQ ? 60 : 3;                        // a report is long: the demo sends it in bigger pieces
+        for (let i = 0; i < words.length; i += step) {
           if (signal && signal.aborted) { if (sent) keep(sent, true); ctrl.error(new DOMException('Aborted', 'AbortError')); return; }
-          const chunk = words.slice(i, i + 3).join(''); sent += chunk;
+          const chunk = words.slice(i, i + step).join(''); sent += chunk;
           ctrl.enqueue(enc.encode(JSON.stringify({ turn_id: turnId, chunk }) + '\n'));
           await new Promise(r => setTimeout(r, 25));
         }
@@ -2894,6 +3097,7 @@ syncInput();
 <script src="skills/patrol_plan_text.js"></script>
 <script src="vendor/geographiclib-geodesic-2.2.0.min.js"></script>
 <script src="skills/range_core.js"></script>
+<script src="skills/report/report.js"></script>
 <script src="skills/skills_panel.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
