@@ -370,6 +370,8 @@ html.dark .src-warn { color: #f1b45a; }
 .mc-open:disabled { opacity: .6; cursor: progress; }
 .map-card .mc-err { font-size: 13px; color: #c0392b; margin-top: 6px; overflow-wrap: anywhere; }
 .map-card .mc-err:empty { display: none; }
+.map-card .mc-warn { font-size: 13px; color: #b45309; margin-top: 6px; }
+html.dark .map-card .mc-warn { color: #f1b45a; }
 .v-report-actions { position: absolute; top: 0; left: 0; right: 0; height: 46px; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .v-report-actions .mc-open { flex: none; border: 1px solid var(--green); color: var(--green); background: var(--surface); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .v-report-actions .mc-open:hover { background: var(--green-soft); }
@@ -1585,7 +1587,7 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources,
   const responseDiv = document.createElement('div');
   responseDiv.className = 'response';
   responseDiv.innerHTML = mdToSafeHtml(content);
-  enhanceAnswer(responseDiv);
+  enhanceAnswer(responseDiv, index);
   const cites = answerCitations(content, sources, m && m.citations);   // new search only: citations become links
   if (cites) linkCitations(responseDiv, content, cites, sources, index);
   div.appendChild(responseDiv);
@@ -1596,6 +1598,11 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources,
     note.textContent = 'This answer stopped before the end (it was stopped, or it was too long).';
     div.appendChild(note);
   }
+
+  const toolDiv = el('div', 'tool-holder');           // a tool the server ran: radius of action
+  const tool = msgTool(m);
+  if (tool) toolDiv.appendChild(toolCard(tool));
+  div.appendChild(toolDiv);
 
   const srcDiv = document.createElement('div');
   srcDiv.className = 'sources-holder';
@@ -1759,7 +1766,7 @@ function reportBtn(label, icon, what, fn, errBox) {
   b.onclick = () => reportJob(b, fn, errBox(), what);
   return b;
 }
-function reportCard(raw) {
+function reportCard(raw, msgIndex) {
   const card = el('div', 'map-card report');
   const head = el('div', 'mc-head');
   const icon = el('span', 'mc-icon'); icon.innerHTML = DOC_ICON;
@@ -1775,9 +1782,10 @@ function reportCard(raw) {
   const spec = got.spec;
   titles.append(el('div', 'mc-title', spec.title), el('div', 'mc-sub', reportSub(spec)));
   const err = el('div', 'mc-err'), acts = el('div', 'mc-actions');
-  acts.append(reportBtn('Preview', ICON.open, 'show the pages', () => openViewer({ kind: 'report', spec, raw, title: spec.title }), () => err),
-              reportBtn('Save as PDF', ICON.dlSm, 'make the PDF', () => printReport(spec), () => err),
-              reportBtn('Save as Word', ICON.dlSm, 'make the Word file', () => saveReportWord(spec), () => err));
+  const full = () => reportWithRadius(raw, spec, messages, msgIndex);   // + the radius-of-action map, if this chat has one
+  acts.append(reportBtn('Preview', ICON.open, 'show the pages', () => { const s2 = full(); openViewer({ kind: 'report', spec: s2, raw, title: s2.title }); }, () => err),
+              reportBtn('Save as PDF', ICON.dlSm, 'make the PDF', () => printReport(full()), () => err),
+              reportBtn('Save as Word', ICON.dlSm, 'make the Word file', () => saveReportWord(full()), () => err));
   card.append(acts, err);
   return card;
 }
@@ -1788,13 +1796,118 @@ function reportSub(spec) {            // "Report · Bottom line · Launch radius
   return sub;
 }
 
+// ---------------------------------------------------------------- tools the server runs: radius of action
+// For a radius question the server runs its radius_of_action tool and sends the result with the first message:
+// "tool": {name, arguments, result: {status, radius_km, radius_nm, shown_in, profile, inputs, unverified_inputs, steps,
+// assumptions, ...}}. The answer text explains the working. The page shows a card with the radius, opens the Range map
+// skill with the radius as a ring (on a computer, as soon as the result arrives; on a phone from the card's button), and
+// adds that map to a report asked for later in the chat. The result names no base: the user picks it in the Range map
+// (a "base" {name, lat, lon} in the result would be used). Function declarations only: they work whenever the chat is drawn.
+function radiusResult(tool) {
+  const r = tool && tool.name === 'radius_of_action' && tool.result && typeof tool.result === 'object' ? tool.result : null;
+  const km = r ? Number(r.radius_km) : NaN;
+  return r && r.status === 'ok' && isFinite(km) && km > 0 ? r : null;
+}
+function radiusText(r) {                 // "577 nm (1,069 km)": the tool's own unit first
+  const km = Number(r.radius_km), nm = isFinite(Number(r.radius_nm)) && Number(r.radius_nm) > 0 ? Number(r.radius_nm) : km / 1.852;
+  const f = x => Math.round(x).toLocaleString('en-US'), a = f(nm) + ' nm', b = f(km) + ' km';
+  return r.shown_in === 'km' ? `${b} (${a})` : `${a} (${b})`;
+}
+function radiusInputName(k) {
+  const n = { takeoff_frac: 'take-off fraction', climb_frac: 'climb fraction', descent_land_frac: 'descent and landing fraction',
+              fuel_fraction: 'fuel fraction', combat_fraction: 'combat fraction', reserve_trapped_pct: 'reserve and trapped fuel',
+              l_over_d: 'L/D', tsfc: 'TSFC', speed: 'speed' };
+  return n[k] || String(k).replace(/_/g, ' ');
+}
+function toolCard(tool) {
+  const card = el('div', 'map-card tool'), head = el('div', 'mc-head'), icon = el('span', 'mc-icon'), titles = el('div', 'mc-titles');
+  icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" stroke-dasharray="3 2.5"/><rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none"/></svg>';
+  head.append(icon, titles);
+  card.appendChild(head);
+  if (tool.name !== 'radius_of_action') {               // another tool: named, nothing more yet
+    titles.append(el('div', 'mc-title', 'Tool: ' + (txt(tool.name) || 'unnamed')), el('div', 'mc-sub', 'The page does not show this tool\'s result yet.'));
+    return card;
+  }
+  const r = radiusResult(tool), res = tool.result && typeof tool.result === 'object' ? tool.result : {};
+  if (!r) {
+    const why = txt(res.error || res.message) || (txt(res.status) ? 'status ' + txt(res.status) : '');
+    card.classList.add('bad');
+    titles.append(el('div', 'mc-title', 'Radius of action'), el('div', 'mc-sub', 'The radius could not be worked out' + (why ? ': ' + why : '') + '.'));
+    return card;
+  }
+  const rule = tool.arguments && typeof tool.arguments === 'object' ? txt(tool.arguments.rule_set) : '';
+  const plane = typeof r.aircraft === 'string' ? txt(r.aircraft) : (r.aircraft && typeof r.aircraft === 'object' ? txt(r.aircraft.name) : '');
+  titles.append(el('div', 'mc-title', 'Radius of action: ' + radiusText(r)),
+                el('div', 'mc-sub', [plane, txt(r.profile) ? txt(r.profile) + ' profile' : '', rule ? rule + "'s method" : '',
+                                     tool.fromText ? 'worked out by the fauji.ai radius tool (read from the answer)' : 'worked out by the fauji.ai radius tool'].filter(Boolean).join(' · ')));
+  const open = el('button', 'mc-open', 'Open map'); open.type = 'button';
+  open.onclick = () => openRadiusMap(tool);
+  head.appendChild(open);
+  const unv = Array.isArray(r.unverified_inputs) ? r.unverified_inputs.map(radiusInputName) : [];
+  if (unv.length) card.appendChild(el('div', 'mc-warn', '⚠ Not yet checked: ' + unv.join(', ') + '.'));
+  return card;
+}
+// A chat reopened from history has no "tool" (the server keeps only the answer and its sources): the radius is read from
+// the answer's first line, which the server writes as "Combat radius: 577 nm (1,069 km)." (or km first).
+function msgTool(m) {
+  if (!m || m.role !== 'assistant') return null;
+  if (m.tool && typeof m.tool === 'object') return m.tool;
+  const t = String(m.content || ''), num = x => Number(String(x).replace(/,/g, ''));
+  let x = /^\s*\**Combat radius:\**\s*([\d,]+(?:\.\d+)?)\s*nm\s*\(\s*([\d,]+(?:\.\d+)?)\s*km\s*\)/i.exec(t), nm, km, unit = 'nm';
+  if (x) { nm = num(x[1]); km = num(x[2]); }
+  else if ((x = /^\s*\**Combat radius:\**\s*([\d,]+(?:\.\d+)?)\s*km\s*\(\s*([\d,]+(?:\.\d+)?)\s*nm\s*\)/i.exec(t))) { km = num(x[1]); nm = num(x[2]); unit = 'km'; }
+  else return null;
+  return { name: 'radius_of_action', fromText: true, result: { status: 'ok', radius_km: km, radius_nm: nm, shown_in: unit } };
+}
+function drawToolNow(i) {                // while the answer is still being written
+  const holder = document.querySelector(`#msg-${i} .tool-holder`), m = messages[i];
+  if (holder && m && m.tool) { holder.textContent = ''; holder.appendChild(toolCard(m.tool)); }
+}
+// The map for a radius: the Range map's current map when it is this radius (it keeps a base and places the user
+// picked), else the radius as one ring, with the server's base if it sent one.
+function radiusMapSpec(tool) {
+  const r = radiusResult(tool), R = window.FaujiRange;
+  if (!r || !R) return null;
+  const km = Number(r.radius_km);
+  let cur = null;
+  try { cur = R.normalizeSpec(JSON.parse(sessionStorage.getItem('rangeMap') || 'null'), { partial: true }); } catch (e) { cur = null; }
+  if (cur && cur.rings.some(x => Math.abs(x.radius_km - km) < 0.5)) return cur;
+  const spec = { title: 'Radius of action', rings: [{ label: 'Radius of action' + (txt(r.profile) ? ', ' + txt(r.profile) : ''), radius_km: km }], places: [] };
+  const b = r.base;
+  if (b && typeof b === 'object' && b.lat != null && b.lon != null && isFinite(Number(b.lat)) && isFinite(Number(b.lon)))
+    spec.base = { name: txt(b.name) || 'Base', lat: Number(b.lat), lon: Number(b.lon) };
+  try { return R.normalizeSpec(spec, { partial: true }); } catch (e) { return null; }
+}
+function openRadiusMap(tool) { const spec = radiusMapSpec(tool); if (spec && window.openRangeMap) window.openRangeMap(spec); }
+// A report asked for in a chat that has a radius of action: if the report has no range map, a "Radius of action" section
+// is added with the radius and its map (or, while no base is chosen, a line saying so). Done when the report is opened or
+// saved, so a base picked in the meantime counts.
+function reportWithRadius(raw, spec, msgs, msgIndex) {
+  try {
+    if (!spec || !Array.isArray(msgs) || spec.sections.some(x => x.blocks.some(b => b.type === 'range_map'))) return spec;
+    let tool = null;
+    for (let i = Math.min(msgIndex == null ? msgs.length - 1 : msgIndex, msgs.length - 1); i >= 0 && !tool; i--)
+      if (radiusResult(msgTool(msgs[i]))) tool = msgTool(msgs[i]);
+    if (!tool) return spec;
+    const r = radiusResult(tool), map = radiusMapSpec(tool), t = String(raw).replace(/^﻿/, '').trim();
+    let data; try { data = JSON.parse(t); } catch (e) { data = JSON.parse(t.replace(/,(\s*[}\]])/g, '$1')); }
+    const blocks = [{ type: 'paragraph', text: 'Combat radius **' + radiusText(r) + '**' + (txt(r.profile) ? ', ' + txt(r.profile) + ' profile' : '') + ', worked out by the fauji.ai radius tool.' }];
+    if (map && map.base) blocks.push({ type: 'range_map', base: map.base, rings: map.rings, places: map.places, uncertainty_pct: map.uncertainty_pct,
+                                      table: map.places.length > 0, caption: 'Radius of action from ' + map.base.name + '.' });
+    else blocks.push({ type: 'paragraph', text: '*No map yet: no base has been chosen. Open the map from the radius card in the chat, pick the base, then open or save this report again.*' });
+    data.sections = (Array.isArray(data.sections) ? data.sections : []).concat([{ heading: 'Radius of action', blocks }]);
+    const got = FaujiReport.parse(JSON.stringify(data));
+    return got.spec || spec;
+  } catch (e) { return spec; }
+}
+
 // Code blocks and tables in an answer get a header with Copy and "Open" (opens them in the right panel)
-function enhanceAnswer(root) {
+function enhanceAnswer(root, msgIndex) {
   root.querySelectorAll('pre > code').forEach(code => {
     const pre = code.parentElement;
     const lang = ((code.className.match(/language-([\w+-]+)/) || [])[1]) || '';
     if (lang === 'fauji-map') { pre.replaceWith(mapCard(code.textContent)); return; }
-    if (lang === 'fauji-report') { pre.replaceWith(reportCard(code.textContent)); return; }
+    if (lang === 'fauji-report') { pre.replaceWith(reportCard(code.textContent, msgIndex)); return; }
     const fname = code.dataset.file || '';
     const text = code.textContent.replace(/\n$/, '');
     const block = document.createElement('div'); block.className = 'block';
@@ -1980,6 +2093,11 @@ async function streamAssistantReply() {
         const item = JSON.parse(line);
         messages[placeholderIndex].turn_id = item.turn_id;
         if (item.sources) messages[placeholderIndex].sources = item.sources;
+        if (item.tool && typeof item.tool === 'object') {                  // a tool the server ran (radius of action)
+          messages[placeholderIndex].tool = item.tool;
+          drawToolNow(placeholderIndex);
+          if (radiusResult(item.tool) && !matchMedia('(max-width: 800px)').matches) openRadiusMap(item.tool);   // phones: the card only
+        }
         if (Array.isArray(item.notes)) messages[placeholderIndex].notes = item.notes;            // new search: first message
         if (Array.isArray(item.citations)) messages[placeholderIndex].citations = item.citations;  // new search: last message
         // new search: the sources panel and the notes are drawn as soon as they arrive, before the answer text
@@ -2702,7 +2820,7 @@ function chatOutputs(msgs) {
         if (lang === 'fauji-map') return;                    // a range map, shown as a card in the chat
         if (lang === 'fauji-report') {                       // a report (one that cannot be read is left out)
           const got = window.FaujiReport ? FaujiReport.parse(t.text) : { error: 'not loaded' };
-          if (!got.error) out.push({ kind: 'report', spec: got.spec, raw: t.text, msgIndex: i, title: got.spec.title });
+          if (!got.error) out.push({ kind: 'report', spec: reportWithRadius(t.text, got.spec, msgs, i), raw: t.text, msgIndex: i, title: got.spec.title });
           return;
         }
         const name = codeFileName(info);
@@ -3393,6 +3511,40 @@ function mockHistory(path, init, json) {
 }
 // Demo: a question about range or reach gets a worked answer with a range map. The real server will do this with
 // geo_rings.py and the 7.1 radius tool; here the bases named in the question are looked up in skills/data/bases.json.
+// Radius of action: the demo sends a tool result like the real server's (the textbook example from Raymer's method)
+const DEMO_RADIUS_Q = /\b(combat radius|radius of action)\b/i;
+function demoRadiusTool() {
+  const src = 'Raymer, Aircraft Design, p. 67 (draft, unverified)';
+  return { name: 'radius_of_action', removed: [],
+    arguments: { given: [{ name: 'fuel_fraction', value: 30, unit: '%' }, { name: 'tsfc', value: 0.8, unit: '1/h' }, { name: 'l_over_d', value: 8, unit: '' },
+                         { name: 'speed', value: 500, unit: 'kt' }, { name: 'combat_fraction', value: 0.95, unit: '' }, { name: 'reserve_trapped_pct', value: 6, unit: '%' }],
+                 profile: 'HI-HI-HI', rule_set: 'Raymer' },
+    result: { tool: 'radius_of_action', status: 'ok', tool_version: 'demo', radius_km: 1068.7, radius_nm: 577.1, shown_in: 'nm', profile: 'HI-HI-HI', aircraft: null,
+      inputs: { fuel_fraction: { value: 0.3, unit: '', source: 'question: 30 %' }, takeoff_frac: { value: 0.97, unit: '-', source: src },
+                climb_frac: { value: 0.985, unit: '-', source: src }, descent_land_frac: { value: 0.995, unit: '-', source: src },
+                speed: { value: 926, unit: 'km/h', source: 'question: 500 kt' }, tsfc: { value: 0.8, unit: '1/h', source: 'question: 0.8 1/h' },
+                l_over_d: { value: 8, unit: '', source: 'question: 8' }, combat_fraction: { value: 0.95, unit: '', source: 'question: 0.95' },
+                reserve_trapped_pct: { value: 6, unit: '%', source: 'question: 6 %' } },
+      unverified_inputs: ['takeoff_frac', 'climb_frac', 'descent_land_frac'], given_but_not_used: [],
+      steps: ['Fuel available for the mission = 0.3000 W0 / 1.06 = 0.2830 W0', 'take-off: 1.0000 W0 x 0.97 = 0.9700 W0', 'climb: 0.9700 W0 x 0.985 = 0.9554 W0',
+              'cruise out (577.1 nm): 0.9554 W0 / 1.1223 = 0.8513 W0', 'combat: 0.8513 W0 x 0.95 = 0.8087 W0', 'cruise back (577.1 nm): 0.8087 W0 / 1.1223 = 0.7206 W0',
+              'descent and landing: 0.7206 W0 x 0.995 = 0.7170 W0', 'Fuel burnt = 1.0000 W0 - 0.7170 W0 = 0.2830 W0, equal to the fuel available, at radius 577 nm'],
+      assumptions: ['straight flight out and back, no wind', 'TSFC and L/D constant in each cruise segment', 'weapons released at the target'] } };
+}
+function demoRadiusAnswer() {
+  const r = demoRadiusTool().result;
+  return 'Combat radius: 577 nm (1,069 km).\n\n*Demo answer: the real server is not connected in demo mode; this is the textbook example of Raymer\'s method.*\n\n' +
+    '**Calculation steps**\n' + r.steps.map((t, i) => `${i + 1}. ${t[0].toUpperCase() + t.slice(1)}`).join('\n') +
+    '\n\n**Assumptions**\n' + r.assumptions.map(t => '- ' + t[0].toUpperCase() + t.slice(1) + '.').join('\n') + '\n';
+}
+// A report asked for after a radius of action: no map in it (the page adds the radius map)
+function demoRadiusReport() {
+  const spec = { v: 1, title: 'Radius of action estimate (demo)', label: 'Demo report', date: new Date().toISOString().slice(0, 10), classification: 'Unclassified',
+    intro: { heading: 'Summary', text: 'A demo report. The radius was worked out by the radius tool with Raymer\'s mission-segment method; the page adds the map.' },
+    sections: [{ heading: 'Result', blocks: [{ type: 'paragraph', text: 'Combat radius **577 nm (1,069 km)**, HI-HI-HI profile.' },
+      { type: 'bullets', items: ['Take-off, climb and landing fractions are Raymer\'s historical values, not yet checked.', 'Straight flight out and back, no wind.'] }] }] };
+  return 'Here is the report.\n\n```fauji-report\n' + JSON.stringify(spec, null, 1) + '\n```\n';
+}
 const DEMO_RANGE_Q = /\b(range|reach|strike|radius|rings?|how far)\b/i;
 // Demo: a request for a report, a PDF or a Word file gets the JF-17 sample report (skills/report/demo_report.json),
 // written in the fauji-report format that the real model will use. A question about an attached file is not one.
@@ -3511,12 +3663,14 @@ function mockServer(url, init) {
     let skill = body.plan_context ? 'patrol_planning' : (body.aircraft_ids ? 'aircraft' : null);
     const q = body.messages[body.messages.length - 1].content;
     const reportQ = !skill && !(body.doc_ids && body.doc_ids.length) && DEMO_REPORT_Q.test(stripMapJson(q) || '');
-    const rangeQ = !reportQ && (!skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q));
+    const radiusQ = !reportQ && !skill && !(body.doc_ids && body.doc_ids.length) && DEMO_RADIUS_Q.test(stripMapJson(q) || '');
+    const radiusChat = body.messages.some(m => m.role === 'assistant' && /Combat radius: /.test(m.content || ''));
+    const rangeQ = !reportQ && !radiusQ && (!skill && DEMO_RANGE_Q.test(stripMapJson(q) || '') || /```fauji-map/.test(q));
     if (rangeQ) skill = 'range_map';
     const earlier = body.messages.filter(m => m.role === 'user').length - 1;
     // The new search (FAUJI_SEARCH=v2): sources with short names and badges, notes, and citations in the last message.
     // As on the real server, a question with an attached file, a patrol plan or aircraft uses the old search.
-    const v2 = !skill && !(body.doc_ids && body.doc_ids.length) && !reportQ && !rangeQ;
+    const v2 = !skill && !(body.doc_ids && body.doc_ids.length) && !reportQ && !rangeQ && !radiusQ;
     const cite = t => (v2 ? ' ' + t : '');
     const plainAnswer = (earlier ? `*Demo answer. The server received this question together with ${body.messages.length - 1} earlier messages, so it can use them as context.*\n\n`
                             : '*Demo answer: the real server is not connected in demo mode.*\n\n') +
@@ -3535,16 +3689,19 @@ function mockServer(url, init) {
       const up = (window.__mockUploads || {})[id] || {};
       sources.unshift({ doc_id: up.name || id, uploaded: true, snippet: 'DEMO EXCERPT from your attached file: ' + (up.preview || '').slice(0, 220) });
     });
-    const answerP = reportQ ? demoReportAnswer().catch(() => plainAnswer) : rangeQ ? demoRangeAnswer(q).catch(() => plainAnswer) : Promise.resolve(plainAnswer);
+    const answerP = reportQ ? (radiusChat ? Promise.resolve(demoRadiusReport()) : demoReportAnswer().catch(() => plainAnswer))
+                  : radiusQ ? Promise.resolve(demoRadiusAnswer()) : rangeQ ? demoRangeAnswer(q).catch(() => plainAnswer) : Promise.resolve(plainAnswer);
+    const tool = radiusQ ? demoRadiusTool() : null;
     const enc = new TextEncoder();
     const signal = init.signal;
-    const keep = (content, truncated) => demoKeep(body, { role: 'assistant', content, turn_id: turnId, truncated, vote: null, skill, sources });
+    const keep = (content, truncated) => demoKeep(body, { role: 'assistant', content, turn_id: turnId, truncated, vote: null, skill, sources });  // like the server: no tool
     const stream = new ReadableStream({
       async start(ctrl) {
         const answer = await answerP;
         const words = answer.split(/(\s+)/);
-        if (rangeQ || reportQ) sources.length = 0;            // the range and report demos do not search documents
-        ctrl.enqueue(enc.encode(JSON.stringify(v2 ? { turn_id: turnId, chunk: '', done: false, notes, sources } : { turn_id: turnId, sources }) + '\n'));
+        if (rangeQ || reportQ || radiusQ) sources.length = 0;  // the range, radius and report demos do not search documents
+        ctrl.enqueue(enc.encode(JSON.stringify(tool ? { turn_id: turnId, chunk: '', done: false, sources: [], notes: [], tool }
+                                             : v2 ? { turn_id: turnId, chunk: '', done: false, notes, sources } : { turn_id: turnId, sources }) + '\n'));
         await new Promise(r => setTimeout(r, 500));
         let sent = '';
         const step = reportQ ? 60 : 3;                        // a report is long: the demo sends it in bigger pieces

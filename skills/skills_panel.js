@@ -256,7 +256,7 @@
     try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(spec)); } catch (e) { return; }
     switchSkill("range_map");                   // reloads Inputs (it reads the map) and shows the map
     if (panel.hidden) openPanel();
-    setCollapsed($("secInputs"), true);         // give the map the room
+    setCollapsed($("secInputs"), !!spec.base);  // give the map the room; without a base (a radius of action) Inputs stay open to pick it
   };
 
   window.addEventListener("message", e => {
