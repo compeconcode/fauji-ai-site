@@ -72,6 +72,15 @@ svg { flex: none; }
 #searchInput { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 14px; color: var(--text); }
 .sb-label { padding: 16px 16px 6px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 #chatList { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+#chatList.folded > * { display: none; }            /* "Hide" beside Recents: the list folds, the space stays */
+#listHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px; }
+#recentsToggle { border: none; background: none; padding: 1px 6px; border-radius: 6px; font: inherit; font-size: 11.5px; font-weight: 500;
+                 color: var(--muted); cursor: pointer; }
+#recentsToggle:hover { background: var(--surface-2); color: var(--text); }
+#recentsToggle[hidden] { display: none; }
+/* computers: "Hide" shows when the pointer is on the heading (like Claude); "Show" always shows; phones: always */
+@media (hover: hover) { #listHead:not(.folded) #recentsToggle { opacity: 0; } #listHead:hover #recentsToggle, #recentsToggle:focus-visible { opacity: 1; } }
+.sb-foot { padding-bottom: 6px; }                  /* Registry, just above the account row */
 .chat-row { position: relative; display: flex; align-items: center; border-radius: 9px; }
 .chat-row:hover, .chat-row.active { background: var(--surface-2); }
 .chat-row > button.open { flex: 1; min-width: 0; border: none; background: none; text-align: left; padding: 8px 10px; font-size: 14px;
@@ -458,7 +467,8 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 #menuEmail { padding: 8px 10px 9px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted);
              overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* collapsed sidebar (computers): theme button stacked above the account button */
-@media (min-width: 801px) { #app.side-collapsed .sb-bottom { flex-direction: column-reverse; gap: 6px; margin-top: auto; } }
+@media (min-width: 801px) { #app.side-collapsed .sb-bottom { flex-direction: column-reverse; gap: 6px; margin-top: 0; }
+                            #app.side-collapsed .sb-foot { margin-top: auto; } }
 
 /* "jump to latest" button, shown when you have scrolled up */
 #composer { position: relative; }
@@ -529,7 +539,7 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 #vBack { display: none; }
 #vBack.on { display: inline-flex; }
 
-/* "Files" page: everything the signed-in user attached, and what fauji.ai made, across all chats */
+/* "Registry" page (was "Files"): everything the signed-in user attached, and what fauji.ai made, across all chats */
 #chatCol[hidden], #filesView[hidden] { display: none !important; }
 #filesView { flex: 1 1 auto; min-width: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
 .fv-inner { max-width: 920px; margin: 0 auto; padding: 16px 24px 40px; }
@@ -586,6 +596,7 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
   #app.side-open #sidebar { transform: none; }
   #app.side-collapsed #sidebar { width: 280px; }
   #app.side-collapsed .sb-hide { display: revert !important; }
+  #app.side-collapsed #listHead { display: flex !important; }
   #app.side-open #sideBackdrop { display: block; position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.35); }
   #collapseBtn { display: none; }
   #menuBtn { display: inline-flex; }
@@ -646,14 +657,16 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
   <div class="sb-nav">
     <button class="sb-item primary" id="newChatBtn" title="New chat"><span class="ic" data-icon="plus"></span><span class="sb-hide">New chat</span></button>
     <button class="sb-item" id="searchBtn" title="Search chats"><span class="ic" data-icon="search"></span><span class="sb-hide">Search</span></button>
-    <button class="sb-item" id="filesBtn" title="Files: everything you attached, and what fauji.ai made"><span class="ic" data-icon="folder"></span><span class="sb-hide">Files</span></button>
   </div>
   <div id="searchBox" class="sb-hide" hidden>
     <span data-icon="search" style="color:var(--muted);display:inline-flex"></span>
     <input id="searchInput" placeholder="Search chat titles…" autocomplete="off">
   </div>
-  <div class="sb-label sb-hide" id="listLabel">Recents</div>
+  <div class="sb-label sb-hide" id="listHead"><span id="listLabel">Recents</span><button type="button" id="recentsToggle" aria-controls="chatList" aria-expanded="true" title="Hide your recent chats">Hide</button></div>
   <div id="chatList" class="sb-hide"></div>
+  <div class="sb-nav sb-foot">
+    <button class="sb-item" id="filesBtn" title="Registry: everything you attached, and what fauji.ai made"><span class="ic" data-icon="folder"></span><span class="sb-hide">Registry</span></button>
+  </div>
   <div class="sb-bottom">
     <button id="userBtn" aria-haspopup="true" aria-label="Account" title="Account"></button>
     <div class="sb-user sb-hide"><div id="userEmail"></div><small>Signed in with Google</small></div>
@@ -729,12 +742,12 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 
 </div><!-- /chatCol -->
 
-<!-- "Files": everything the signed-in user attached, and what fauji.ai made, across all chats -->
-<section id="filesView" hidden aria-label="Files">
+<!-- "Registry" (was "Files"): everything the signed-in user attached, and what fauji.ai made, across all chats -->
+<section id="filesView" hidden aria-label="Registry">
   <div class="fv-inner">
     <div class="fv-top">
       <button class="icon-btn" id="fvMenuBtn" title="Chats" aria-label="Open chats"><span data-icon="menu"></span></button>
-      <h1>Files</h1>
+      <h1>Registry</h1>
       <button class="icon-btn" id="fvClose" title="Back to the chat" aria-label="Back to the chat"><span data-icon="close"></span></button>
     </div>
     <div class="fv-tools">
@@ -1122,7 +1135,15 @@ let chats = [];                         // the server's list: [{chat_id, title, 
 let historyState = 'idle';              // 'loading', 'ok', 'failed' (server unreachable) or 'off' (403: no history here)
 const visitChats = new Map();           // this visit's chats the server does not have: id -> {chat_id, title, updated_at, messages}
 const fileChats = new Set();            // chats that sent a question with an attached file (the server does not keep them)
-const chatCache = new Map();            // chats downloaded during this visit (for "Made by fauji.ai" on the Files page)
+const chatCache = new Map();            // chats downloaded during this visit (for "Made by fauji.ai" on the Registry page)
+// "Hide" beside Recents folds the chat list (remembered in this browser); a search still shows its results.
+let recentsHidden = false;
+try { recentsHidden = localStorage.getItem('fauji.recentsHidden') === '1'; } catch (e) {}
+document.getElementById('recentsToggle').onclick = () => {
+  recentsHidden = !recentsHidden;
+  try { if (recentsHidden) localStorage.setItem('fauji.recentsHidden', '1'); else localStorage.removeItem('fauji.recentsHidden'); } catch (e) {}
+  renderChatList();
+};
 let historyToken = 0, openToken = 0, openingId = null;
 const historyUrl = id => HISTORY_URL + (id ? '/' + encodeURIComponent(id) : '');
 const titleOf = msgs => { const q = msgs.find(m => m.role === 'user'); return (stripMapJson((q && q.content) || '') || (q ? 'Range map' : 'New chat')).replace(/\s+/g, ' ').trim().slice(0, 60); };
@@ -1317,6 +1338,10 @@ function renderChatList() {
   let shown = sidebarChats();
   if (q) shown = shown.filter(c => (c.title || '').toLowerCase().includes(q));     // titles only: the chats are on the server
   document.getElementById('listLabel').textContent = q ? 'Results' : 'Recents';
+  const folded = !q && recentsHidden, tg = document.getElementById('recentsToggle');
+  list.classList.toggle('folded', folded); document.getElementById('listHead').classList.toggle('folded', folded);
+  tg.hidden = !!q; tg.textContent = folded ? 'Show' : 'Hide'; tg.title = folded ? 'Show your recent chats' : 'Hide your recent chats';
+  tg.setAttribute('aria-expanded', String(!folded));
   const say = text => list.appendChild(el('div', 'sb-empty', text));
   if (historyState === 'failed') {
     const p = say('History unavailable. ');
@@ -2775,7 +2800,7 @@ async function saveToLibrary(file, viewOnly) {
                 kind: fileType(file.name), viewOnly: !!viewOnly, addedAt: Date.now(), blob: file };
   try { await FileStore.put(rec); return rec.id; }
   catch (e) {
-    notice(`${file.name} is attached, but it could not be kept in Files (${e && e.name === 'QuotaExceededError' ? 'browser storage is full' : 'browser storage is not available'}).`);
+    notice(`${file.name} is attached, but it could not be kept in the Registry (${e && e.name === 'QuotaExceededError' ? 'browser storage is full' : 'browser storage is not available'}).`);
     return null;
   }
 }
@@ -2804,7 +2829,7 @@ async function openFileRef(ref, opts) {
     else rec = (await FileStore.list(libOwner())).filter(r => r.name === ref.name).sort((a, b) => b.addedAt - a.addedAt)[0];
   } catch (e) {}
   if (rec && rec.owner === libOwner()) openViewer({ kind: 'file', file: recToFile(rec) }, opts);
-  else notice(`${ref.name} is no longer in Files.`);
+  else notice(`${ref.name} is no longer in the Registry.`);
 }
 
 // Reports, code blocks and tables in a chat's answers ("Made by fauji.ai")
@@ -2952,7 +2977,7 @@ function openSkill(k) {
   if (document.getElementById('sidePanel').hidden) document.getElementById('skillsBtn').click();
 }
 
-// ---------------------------------------------------------------- "Files" page (left sidebar)
+// ---------------------------------------------------------------- "Registry" page (left sidebar, above the account; was "Files")
 const filesView = document.getElementById('filesView'), filesBtn = document.getElementById('filesBtn');
 let fvTab = 'uploads', fvType = 'all', fvToken = 0;
 let fvOutputs = null;                  // "Made by fauji.ai": read again each time the tab is opened
@@ -3047,7 +3072,7 @@ async function renderFiles() {
   const shown = items.filter(i => (fvType === 'all' || i.group === fvType) &&
     (!q || (i.name + ' ' + (i.chat ? i.chat.title : '')).toLowerCase().includes(q)));
   listEl.innerHTML = '';
-  if (failed) listEl.appendChild(el('div', 'fv-empty', 'Files are not available in this browser (for example in a private window).'));
+  if (failed) listEl.appendChild(el('div', 'fv-empty', 'The Registry is not available in this browser (for example in a private window).'));
   else if (!items.length) listEl.appendChild(el('div', 'fv-empty', fvTab === 'uploads'
     ? 'No files yet. Every file you attach in a chat is kept here until you delete it.'
     : "Nothing yet. Reports, code and tables from fauji.ai's answers in your recent chats appear here."));
