@@ -399,10 +399,10 @@
   renderAircraftChip();
 
   /* ---------- the range map inside the chat: chip + the map sent with the next question ----------
-     The map goes inside the question's text as a ```fauji-map block (see chatbot_new.html), so the server keeps it in the
+     The map goes inside the question's text as a ```fauji-map block (see chatbot.html), so the server keeps it in the
      chat history and the model sees it in later turns too. Once sent, the chip goes: the map is part of the chat. */
   const MAP_ATTACHED_KEY = "rangeMapAttached";
-  // Only pages that offer the Range map use it (chatbot_new.html). chatbot.html and chatbot_open.html load this file too:
+  // Only pages that offer the Range map use it (chatbot.html). chatbot_open.html (the page without sign-in) loads this file too:
   // there nothing below does anything.
   const mapsOn = () => !!window.FaujiRange && !!$("skillSelect").querySelector('option[value="range_map"]');
   let mapSpec = null, mapChip = null;

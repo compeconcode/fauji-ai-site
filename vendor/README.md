@@ -1,6 +1,6 @@
 # vendor/
 
-Third-party libraries used by `chatbot_new.html`. They are kept here instead of being loaded from a CDN,
+Third-party libraries used by `chatbot.html`. They are kept here instead of being loaded from a CDN,
 so the page does not depend on outside sites. Files are unmodified builds from npm, except that the
 `sourceMappingURL` comment line was removed from three of them (the `.map` files are not included), and docx's
 browser build was minified with esbuild 0.25.10 (`esbuild dist/index.iife.js --minify`).

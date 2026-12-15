@@ -1,7 +1,7 @@
 # skills/report/
 
 Reports in the JF-17 layout, made in the browser. When an answer holds a ```` ```fauji-report ```` block (one JSON
-object in the fauji-report format, version 1), `chatbot_new.html` shows it as a card with **Preview**, **Save as PDF**
+object in the fauji-report format, version 1), `chatbot.html` shows it as a card with **Preview**, **Save as PDF**
 and **Save as Word**. Nothing is sent anywhere: the PDF is printed by the browser and the Word file is built in the page.
 
 | File | What it is |
