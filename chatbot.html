@@ -459,6 +459,7 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
               font-size: 13.5px; cursor: pointer; text-align: left; }
 .pop button:hover { background: var(--surface-2); }
 .pop button.danger { color: #c0392b; }
+.pop button[hidden] { display: none; }
 .pop .tick { margin-left: auto; color: var(--green); visibility: hidden; display: inline-flex; }
 .pop button[aria-checked="true"] .tick { visibility: visible; }
 .pop .pop-label { padding: 6px 10px 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
@@ -575,6 +576,73 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 .fv-foot { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 12.5px;
            color: var(--muted); line-height: 1.5; }
 .fv-foot span { flex: 1; min-width: 240px; }
+/* Projects page */
+#projView[hidden] { display: none !important; }
+#projView { flex: 1 1 auto; min-width: 0; height: 100vh; height: 100dvh; overflow-y: auto; }
+#sidebar .sb-item[hidden] { display: none; }
+#pvMenuBtn { display: none; }
+.pv-gap { flex: 1; }
+.pv-back { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; color: var(--muted); font: inherit; font-size: 13.5px;
+           padding: 6px 8px; border-radius: 8px; cursor: pointer; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-back:hover { background: var(--surface-2); color: var(--text); }
+.pv-back svg { flex: none; }
+.pv-new { display: inline-flex; align-items: center; gap: 6px; border: none; background: var(--green); color: #fff; border-radius: 10px; padding: 8px 14px;
+          font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.pv-new:hover:not(:disabled) { background: var(--green-hover); }
+.pv-new:disabled { opacity: .5; cursor: default; }
+.pv-btn { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.pv-btn:hover { background: var(--surface-2); }
+.pv-note { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--green-soft); font-size: 13.5px; }
+.pv-note.bad { background: rgba(179, 38, 30, .1); color: #c0392b; }
+.pv-note[hidden] { display: none; }
+.pv-search { margin-bottom: 12px; max-width: 360px; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.pv-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pv-card { display: flex; flex-direction: column; gap: 6px; min-height: 112px; min-width: 0; text-align: left; border: 1px solid var(--line); background: var(--surface);
+           color: var(--text); border-radius: 12px; padding: 14px 16px; font: inherit; cursor: pointer; }
+.pv-card:hover { border-color: var(--muted); }
+.pv-card .n { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; min-width: 0; }
+.pv-card .n > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-card .d { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+              overflow: hidden; overflow-wrap: anywhere; }
+.pv-card .w { font-size: 12px; color: var(--muted); }
+.pv-starred, .pv-star.on { color: #c98a0b; display: inline-flex; flex: none; }
+.pv-starred svg, .pv-star.on svg { fill: currentColor; }
+.pv-head { display: flex; align-items: flex-start; gap: 4px; margin: 2px 0 6px; }
+.pv-head h1 { flex: 1; min-width: 0; margin: 0; font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
+.pv-desc { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pv-ask { display: flex; align-items: flex-end; gap: 8px; margin: 10px 0 24px; padding: 10px 10px 10px 16px; border: 1px solid var(--line); border-radius: 16px;
+          background: var(--surface); box-shadow: 0 1px 6px rgba(0,0,0,.05); }
+.pv-ask:focus-within { border-color: var(--muted); }
+.pv-ask textarea { flex: 1; min-width: 0; border: none; outline: none; resize: none; background: none; color: var(--text); font: inherit; font-size: 15px;
+                   line-height: 1.5; padding: 4px 0; max-height: 160px; }
+.pv-go { flex: none; width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--green); color: #fff; display: inline-flex;
+         align-items: center; justify-content: center; cursor: pointer; }
+.pv-go:disabled { opacity: .4; cursor: default; }
+.pv-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pv-formtitle { margin: 4px 0 16px; font-family: var(--serif); font-weight: 400; font-size: 28px; }
+.pv-form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+.pv-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.pv-form label small { display: contents; font-weight: 400; color: var(--muted); }
+.pv-form input, .pv-form textarea { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--surface); color: var(--text);
+                                     font: inherit; font-size: 14.5px; font-weight: 400; outline: none; }
+.pv-form input:focus, .pv-form textarea:focus { border-color: var(--green); }
+.pv-form textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.pv-hint { font-size: 13px; color: var(--muted); }
+.pv-err { color: #c0392b; font-size: 13px; }
+.pv-err:empty { display: none; }
+.pv-row { display: flex; justify-content: flex-end; gap: 8px; }
+#pvMenu, #movePop { position: fixed; z-index: 210; }
+#movePop { width: 250px; max-height: min(360px, 70vh); overflow-y: auto; }
+#movePop .mp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#movePop .pop-note { padding: 2px 10px 8px; font-size: 13px; color: var(--muted); }
+/* the chat's project, before its title at the top ("Project / chat title") */
+#chatProject { flex: 0 1 auto; min-width: 0; max-width: 42%; display: inline-flex; align-items: center; border: none; background: none; border-radius: 8px;
+               padding: 5px 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
+#chatProject span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chatProject:hover { background: var(--surface-2); color: var(--text); }
+#chatProject[hidden], .crumb-sep[hidden] { display: none; }
+.crumb-sep { align-self: center; color: var(--muted); font-size: 14px; }
 .fv-foot button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; color: #c0392b; }
 #sidebar .sb-item.on { background: var(--surface-2); }
 
@@ -611,6 +679,11 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
   #layout.open #chatCol, #layout.viewing #chatCol, #layout.paneling #chatCol, #layout.viewing #filesView { display: none; }
   #chatPanel { width: 100%; flex: 1 1 auto; border-left: none; }
   #fvMenuBtn { display: inline-flex; }
+  #pvMenuBtn { display: inline-flex; }
+  #layout.viewing #projView { display: none; }
+  .pv-grid { grid-template-columns: 1fr; }
+  .pv-card { min-height: 0; }
+  #titleWrap.has-title #chatProject, #titleWrap.has-title .crumb-sep { display: none; }   /* phones: the chat's title has the room */
   .fv-inner { padding: 10px 14px 30px; }
   .fv-search { min-width: 0; flex: 1 1 100%; }
   .fv-row { flex-wrap: wrap; }
@@ -657,6 +730,7 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
   <div class="sb-nav">
     <button class="sb-item primary" id="newChatBtn" title="New chat"><span class="ic" data-icon="plus"></span><span class="sb-hide">New chat</span></button>
     <button class="sb-item" id="searchBtn" title="Search chats"><span class="ic" data-icon="search"></span><span class="sb-hide">Search</span></button>
+    <button class="sb-item" id="projectsBtn" title="Projects: your chats grouped by topic" hidden><span class="ic" data-icon="layers"></span><span class="sb-hide">Projects</span></button>
   </div>
   <div id="searchBox" class="sb-hide" hidden>
     <span data-icon="search" style="color:var(--muted);display:inline-flex"></span>
@@ -691,10 +765,12 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 <div id="topRow">
   <button class="icon-btn" id="menuBtn" title="Chats" aria-label="Open chats"></button>
   <div id="titleWrap">
+    <button id="chatProject" type="button" title="Open this project" hidden><span></span></button><span class="crumb-sep" aria-hidden="true" hidden>/</span>
     <button id="chatTitle" type="button" aria-haspopup="true" title="Chat options" disabled><span class="t"></span><span class="chev" data-icon="chev"></span></button>
     <div id="titleMenu" class="pop" hidden role="menu">
       <button type="button" id="tmRename"><span data-icon="edit"></span>Rename</button>
       <button type="button" id="tmExport"><span data-icon="dl"></span>Download chat</button>
+      <button type="button" id="tmMove" hidden><span data-icon="layers"></span>Move to project…</button>
       <button type="button" id="tmDelete" class="danger"><span data-icon="trash"></span>Delete</button>
     </div>
   </div>
@@ -759,6 +835,14 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
     <div class="fv-foot" id="fvFoot"></div>
   </div>
 </section>
+
+<!-- "Projects": chats grouped by topic (the list, one project, the New / Edit form), drawn by the script -->
+<section id="projView" hidden aria-label="Projects"><div class="fv-inner" id="pvInner"></div></section>
+<div id="pvMenu" class="pop" hidden role="menu">
+  <button type="button" id="pvEdit"><span data-icon="edit"></span>Edit details</button>
+  <button type="button" id="pvDelete" class="danger"><span data-icon="trash"></span>Delete project</button>
+</div>
+<div id="movePop" class="pop" hidden role="menu"></div>
 
 <!-- Skills panel (unchanged ids: skills/skills_panel.js drives it) -->
 <div id="spDivider" role="separator" aria-orientation="vertical" title="Drag to resize" hidden></div>
@@ -887,6 +971,8 @@ const ICON = {
   arrowLeft: _svg('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', 17),
   chat: _svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>', 13),
   dlSm: _svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>', 13),
+  layers: _svg('<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>'),
+  star: _svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.25 4.15 1 5.85L12 17l-5.25 2.75 1-5.85L3.5 9.7l5.9-.9Z"/>'),
   trashSm: _svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 13),
 };
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICON[el.dataset.icon]);
@@ -945,11 +1031,12 @@ function updateUserUi() {
 // Signed in (or another Google account): a new chat, and that account's chats from the server
 function startForUser() {
   chats = []; visitChats.clear(); fileChats.clear(); chatCache.clear(); historyState = 'idle';
+  projects = []; projectsState = 'idle'; projectsToken++; draftProject = null; closeProjects(); projectsBtn.hidden = true;
   openToken++; openingId = null;
   chatId = newChatId(); messages = [];
   renderAll(); renderChatList();
   if (!filesView.hidden) renderFiles();
-  if (userEmail) loadHistory();
+  if (userEmail) { loadHistory(); loadProjects(); }
 }
 function onGoogleCredential(resp) {
   if (!resp || !resp.credential) return;
@@ -1145,9 +1232,17 @@ document.getElementById('recentsToggle').onclick = () => {
   renderChatList();
 };
 let historyToken = 0, openToken = 0, openingId = null;
+// Projects (see "Projects" below): the server's list, and whether the server has them ('ok'; 'off': hidden)
+let projects = [], projectsState = 'idle', projectsToken = 0;
+let draftProject = null;                // a new chat started on a project's page: {chat, project}, until its first answer
+let pv = { mode: 'list', id: null, q: '', ask: '', note: '', bad: false };   // what the Projects page shows
+const PROJECTS_URL = CHAT_URL.replace(/\/chat$/, '/projects');
+const projectUrl = id => PROJECTS_URL + (id ? '/' + encodeURIComponent(id) : '');
+const PROJECTS_MAX = 50;
+const projectsBtn = document.getElementById('projectsBtn'), projView = document.getElementById('projView'), pvInner = document.getElementById('pvInner');
 const historyUrl = id => HISTORY_URL + (id ? '/' + encodeURIComponent(id) : '');
 const titleOf = msgs => { const q = msgs.find(m => m.role === 'user'); return (stripMapJson((q && q.content) || '') || (q ? 'Range map' : 'New chat')).replace(/\s+/g, ' ').trim().slice(0, 60); };
-const timeOf = c => Date.parse(c.updated_at) || 0;
+const timeOf = c => Date.parse(c.updated_at) || 0;   // (chats carry "project_id" too: null when in no project)
 const copyMsgs = list => JSON.parse(JSON.stringify((list || []).filter(m => !(m.role === 'assistant' && !m.content))));
 const onServer = id => chats.some(c => c.chat_id === id);
 
@@ -1188,6 +1283,7 @@ async function loadHistory(quiet) {
     chats = list;
     // this visit's chats that the server now has (and that had no attached file) open from the server again
     [...visitChats.keys()].forEach(id => { if (!fileChats.has(id) && !visitChats.get(id).pending && onServer(id)) visitChats.delete(id); });
+    if (projectsState === 'failed') loadProjects();
   } else if (state === 'off') chats = [];
   else if (!quiet) notice('History unavailable: your saved chats could not be loaded. You can keep chatting.');
   renderChatList(); renderTitle();
@@ -1201,8 +1297,9 @@ async function afterAnswer() {
   const v = visitChats.get(id), isNew = !!(v && v.pending);
   const known = chats.find(c => c.chat_id === id);
   if (known) known.updated_at = now;                           // a later answer: the chat moves to the top
+  const proj = projectById(projectOfChat(id)); if (proj) proj.updated_at = now;   // and its project (as the server does)
   if (fileChats.has(id) || historyState !== 'ok' || !known) {  // the server does not keep it (or can't be asked): keep it for this visit
-    const c = v || { chat_id: id, title: (known && known.title) || titleOf(messages), created_at: now };
+    const c = v || { chat_id: id, title: (known && known.title) || titleOf(messages), created_at: now, project_id: (known && known.project_id) || null };
     delete c.pending; c.updated_at = now; c.messages = copyMsgs(messages);
     visitChats.set(id, c);
   } else visitChats.delete(id);
@@ -1258,6 +1355,7 @@ function skillNote() {
 function showChat(id, msgs, forgetOld) {
   if (!forgetOld) rememberAttachments();
   openToken++; openingId = null;
+  if (draftProject && draftProject.chat !== id) draftProject = null;
   chatId = id; messages = msgs;
   restoreAttachments(id);
   renderAll(); renderChatList();
@@ -1265,7 +1363,7 @@ function showChat(id, msgs, forgetOld) {
   skillNote();
 }
 async function openChat(id) {
-  closeFiles(); closeSidebarOnPhone();
+  closeFiles(); closeProjects(); closeSidebarOnPhone();
   if (currentController) { status.textContent = 'Press Stop first, then open another chat.'; return; }
   if (id === chatId && messages.length) return;                     // already on screen
   if (useVisitCopy(id)) { showChat(id, copyMsgs(visitChats.get(id).messages)); return; }
@@ -1332,6 +1430,7 @@ clearBtn.onclick = async () => {
 
 function closeRowMenus() { document.querySelectorAll('.row-menu').forEach(m => m.remove()); document.querySelectorAll('.chat-row .more').forEach(b => b.setAttribute('aria-expanded', 'false')); }
 function renderChatList() {
+  refreshProjectView();
   const list = document.getElementById('chatList');
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   list.innerHTML = '';
@@ -1390,7 +1489,13 @@ function renderChatList() {
       };
       const exp = document.createElement('button'); exp.innerHTML = ICON.dl + ' Download';
       exp.onclick = () => { closeRowMenus(); exportChat(c.chat_id); };
-      menu.append(ren, exp, del); row.appendChild(menu);
+      menu.append(ren, exp);
+      if (canMove(c.chat_id)) {
+        const mv = document.createElement('button'); mv.className = 'mv'; mv.innerHTML = ICON.layers + ' Move to project…';
+        mv.onclick = () => { closeRowMenus(); openMovePicker(c.chat_id, more); };
+        menu.appendChild(mv);
+      }
+      menu.append(del); row.appendChild(menu);
     };
     row.appendChild(more);
     list.appendChild(row);
@@ -1424,12 +1529,18 @@ function renderTitle() {
   titleBtn.hidden = !text;
   titleBtn.disabled = !entry || !!entry.pending;      // the menu works once the chat's first answer has arrived
   titleMenu.hidden = true;
+  const proj = projectsState === 'ok' ? projectById(projectOfChat(chatId)) : null, crumb = document.getElementById('chatProject');
+  crumb.hidden = !proj; crumb.nextElementSibling.hidden = !proj || !text;
+  document.getElementById('titleWrap').classList.toggle('has-title', !!text);
+  if (proj) { crumb.firstChild.textContent = proj.name; crumb.title = `Open the project “${proj.name}”`; }
 }
 titleBtn.onclick = (e) => {
   e.stopPropagation();
   const wasHidden = titleMenu.hidden;
   closePops(); closeRowMenus();
   titleMenu.hidden = !wasHidden;
+  titleMenu.style.left = titleBtn.offsetLeft + 'px';
+  document.getElementById('tmMove').hidden = !canMove(chatId);
   titleBtn.setAttribute('aria-expanded', String(!titleMenu.hidden));
   const del = document.getElementById('tmDelete'); del.dataset.armed = ''; del.lastChild.textContent = 'Delete';
 };
@@ -1509,9 +1620,406 @@ chatWindow.addEventListener('scroll', updateJump, { passive: true });
 window.addEventListener('resize', updateJump);
 jumpBtn.onclick = () => chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' });
 
+// ---------------------------------------------------------------- Projects: chats grouped by topic (like Claude's Projects)
+// The server keeps the projects (GET/POST /projects, PATCH/DELETE /projects/<id>) and each saved chat's "project_id".
+// A chat joins a project when it is started on the project's page (the first question carries the project_id), or by
+// "Move to project…" in its menu. Deleting a project keeps its chats as normal chats. If the server has no Projects
+// (404) or no history for this sign-in (403), Projects stay hidden.
+// (its state and page elements are set up with the chat history above)
+function projectById(id) { return (id && projects.find(p => p.project_id === id)) || null; }
+// starred first, then the most recent activity
+function sortedProjects() { return projects.slice().sort((a, b) => (!!b.starred - !!a.starred) || (Date.parse(b.updated_at) || 0) - (Date.parse(a.updated_at) || 0)); }
+// the project a chat belongs to (a new chat started on a project's page belongs to it before its first answer)
+function projectOfChat(id) {
+  const e = chatEntry(id);
+  if (e) return e.project_id || null;
+  return draftProject && draftProject.chat === id ? draftProject.project : null;
+}
+function chatsInProject(pid) { return sidebarChats().filter(c => c.project_id === pid); }
+function agoText(iso) {
+  const t = Date.parse(iso); if (!t) return '';
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) { const m = Math.floor(s / 60); return m + (m === 1 ? ' minute ago' : ' minutes ago'); }
+  if (s < 86400) { const h = Math.floor(s / 3600); return h + (h === 1 ? ' hour ago' : ' hours ago'); }
+  const d = Math.floor(s / 86400);
+  if (d === 1) return 'yesterday';
+  if (d < 30) return d + ' days ago';
+  return 'on ' + fmtDate(t);
+}
+
+async function loadProjects() {
+  const token = ++projectsToken;
+  if (!userEmail) { projects = []; projectsState = 'idle'; renderProjectsUi(); return; }
+  let state = 'failed', list = [];
+  try {
+    const r = await fetch(projectUrl());
+    if ([403, 404, 405, 501].includes(r.status)) state = 'off';
+    else if (r.ok) { const d = await r.json(); list = (d && Array.isArray(d.projects) ? d.projects : []).filter(p => p && p.project_id && p.name); state = 'ok'; }
+  } catch (e) {}
+  if (token !== projectsToken) return;
+  if (state === 'failed' && projectsState === 'ok') return;             // keep what is shown; tried again after the next history load
+  projectsState = state;
+  projects = state === 'ok' ? list : [];
+  renderProjectsUi();
+}
+// The sidebar button, the chat title's project, and the Projects page when open
+function renderProjectsUi() {
+  const on = projectsState === 'ok';
+  projectsBtn.hidden = !on;
+  if (!on) { draftProject = null; closeProjects(); }
+  renderTitle();
+  refreshProjectView();
+}
+
+// messages: on the Projects page they show there (the chat's notice line is hidden behind it)
+function pvSay(text, bad) { pv.note = text || ''; pv.bad = !!bad; const n = document.getElementById('pvNote'); if (n) { n.textContent = pv.note; n.className = 'pv-note' + (pv.bad ? ' bad' : ''); n.hidden = !pv.note; } }
+function say(text, bad) {
+  if (!projView.hidden) pvSay(text, bad);
+  else if (bad) notice(text); else status.textContent = text;
+}
+
+function openProjects(mode, id, extra) {
+  closeFiles(); closeViewer(); closeChatPanel();
+  if (!document.getElementById('sidePanel').hidden) document.getElementById('spClose').click();
+  closePops(); closeRowMenus();
+  chatCol.hidden = true; projView.hidden = false; projectsBtn.classList.add('on');
+  closeSidebarOnPhone();
+  pv = Object.assign({ mode: mode || 'list', id: id || null, q: '', ask: '', note: '', bad: false }, extra || {});
+  renderProjects();
+  projView.scrollTop = 0;
+}
+function closeProjects() {
+  if (projView.hidden) return;
+  projView.hidden = true; chatCol.hidden = false; projectsBtn.classList.remove('on');
+  document.getElementById('pvMenu').hidden = true;
+}
+projectsBtn.onclick = () => (projView.hidden || pv.mode !== 'list' ? openProjects('list') : closeProjects());
+
+function pvTop(backLabel, onBack) {
+  const top = el('div', 'fv-top');
+  const menu = el('button', 'icon-btn'); menu.id = 'pvMenuBtn'; menu.type = 'button'; menu.title = 'Chats'; menu.setAttribute('aria-label', 'Open chats');
+  menu.innerHTML = ICON.menu; menu.onclick = () => app.classList.add('side-open');
+  top.appendChild(menu);
+  if (backLabel) {
+    const back = el('button', 'pv-back'); back.id = 'pvBack'; back.type = 'button'; back.innerHTML = ICON.arrowLeft;
+    back.appendChild(document.createTextNode(backLabel)); back.onclick = onBack; top.appendChild(back);
+    top.appendChild(el('span', 'pv-gap'));
+  } else { const h = el('h1', null, 'Projects'); h.id = 'pvTitle'; top.appendChild(h); }
+  return top;
+}
+function pvCloseBtn() {
+  const x = el('button', 'icon-btn'); x.id = 'pvClose'; x.type = 'button'; x.title = 'Back to the chat'; x.setAttribute('aria-label', 'Back to the chat');
+  x.innerHTML = ICON.close; x.onclick = closeProjects; return x;
+}
+function pvNoteEl() { const n = el('div', 'pv-note' + (pv.bad ? ' bad' : ''), pv.note); n.id = 'pvNote'; n.setAttribute('role', 'status'); n.hidden = !pv.note; return n; }
+
+function renderProjects() {
+  if (projView.hidden) return;
+  document.getElementById('pvMenu').hidden = true;
+  pvInner.innerHTML = '';
+  if ((pv.mode === 'project' || pv.mode === 'edit') && !projectById(pv.id)) { pv.mode = 'list'; pv.id = null; }
+  if (pv.mode === 'new' || pv.mode === 'edit') return renderProjectForm();
+  if (pv.mode === 'project') return renderOneProject();
+  // ----- the list
+  const top = pvTop(null);
+  const nb = el('button', 'pv-new'); nb.id = 'pvNew'; nb.type = 'button'; nb.innerHTML = ICON.plus; nb.appendChild(document.createTextNode('New project'));
+  const full = projects.length >= PROJECTS_MAX;
+  nb.disabled = full; nb.title = full ? `You have ${PROJECTS_MAX} projects, the most allowed. Delete one to make a new one.` : 'Make a new project';
+  nb.onclick = () => openProjects('new');
+  top.append(nb, pvCloseBtn());
+  pvInner.appendChild(top);
+  pvInner.appendChild(pvNoteEl());
+  if (projects.length) {
+    const s = el('label', 'fv-search pv-search'); s.innerHTML = ICON.search;
+    const inp = el('input'); inp.id = 'pvSearch'; inp.placeholder = 'Search projects'; inp.autocomplete = 'off'; inp.value = pv.q;
+    inp.oninput = () => { pv.q = inp.value; fillProjectGrid(); };
+    s.appendChild(inp); pvInner.appendChild(s);
+  }
+  const grid = el('div', 'pv-grid'); grid.id = 'pvGrid'; pvInner.appendChild(grid);
+  fillProjectGrid();
+  if (full) pvInner.appendChild(el('div', 'fv-foot', `You have ${PROJECTS_MAX} projects, the most allowed. Delete one to make a new one.`));
+}
+function fillProjectGrid() {
+  const grid = document.getElementById('pvGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  const q = pv.q.trim().toLowerCase();
+  if (!projects.length) {
+    const e = el('div', 'fv-empty pv-empty');
+    e.appendChild(el('div', null, 'No projects yet. A project keeps the chats on one topic together.'));
+    const b = el('button', 'pv-btn'); b.type = 'button'; b.textContent = 'Make your first project'; b.onclick = () => openProjects('new');
+    e.appendChild(b); grid.appendChild(e); return;
+  }
+  const list = sortedProjects().filter(p => !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
+  if (!list.length) { grid.appendChild(el('div', 'fv-empty pv-empty', 'No matching projects')); return; }
+  list.forEach(p => {
+    const card = el('button', 'pv-card'); card.type = 'button'; card.dataset.id = p.project_id;
+    const n = el('div', 'n'); n.appendChild(el('span', null, p.name));
+    if (p.starred) { const st = el('span', 'pv-starred'); st.innerHTML = ICON.star; st.title = 'Starred'; n.appendChild(st); }
+    card.appendChild(n);
+    card.appendChild(el('div', 'd', p.description || ''));
+    const k = chatsInProject(p.project_id).length;
+    card.appendChild(el('div', 'w', `${k} chat${k === 1 ? '' : 's'} · Updated ${agoText(p.updated_at)}`));
+    card.onclick = () => openProjects('project', p.project_id);
+    grid.appendChild(card);
+  });
+}
+
+function renderOneProject() {
+  const p = projectById(pv.id);
+  const top = pvTop('All projects', () => openProjects('list'));
+  top.appendChild(pvCloseBtn());
+  pvInner.appendChild(top);
+  pvInner.appendChild(pvNoteEl());
+  const head = el('div', 'pv-head');
+  const h = el('h1', null, p.name); h.id = 'pvTitle'; head.appendChild(h);
+  const star = el('button', 'icon-btn pv-star' + (p.starred ? ' on' : '')); star.id = 'pvStar'; star.type = 'button';
+  star.innerHTML = ICON.star; star.title = p.starred ? 'Unstar' : 'Star'; star.setAttribute('aria-label', star.title); star.setAttribute('aria-pressed', String(!!p.starred));
+  star.onclick = () => starProject(p.project_id, !p.starred);
+  const more = el('button', 'icon-btn'); more.id = 'pvMore'; more.type = 'button'; more.innerHTML = ICON.more; more.title = 'Project options';
+  more.setAttribute('aria-label', 'Project options'); more.setAttribute('aria-haspopup', 'true');
+  more.onclick = (e) => {
+    e.stopPropagation();
+    const m = document.getElementById('pvMenu'), was = m.hidden;
+    closePops(); if (!was) return;
+    const del = document.getElementById('pvDelete'); del.dataset.armed = ''; del.lastChild.textContent = 'Delete project';
+    m.hidden = false;
+    const r = more.getBoundingClientRect();
+    m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 8) + 'px';
+  };
+  head.append(star, more);
+  pvInner.appendChild(head);
+  if (p.description) pvInner.appendChild(el('p', 'pv-desc', p.description));
+  // ask box: starts a new chat in this project
+  const ask = el('form', 'pv-ask'); ask.id = 'pvAskForm';
+  const ta = el('textarea'); ta.id = 'pvAsk'; ta.rows = 1; ta.placeholder = 'Start a new chat in this project…'; ta.value = pv.ask;
+  ta.setAttribute('aria-label', 'Start a new chat in this project');
+  const go = el('button', 'pv-go'); go.id = 'pvAskSend'; go.type = 'submit'; go.innerHTML = ICON.send; go.title = 'Start the chat'; go.setAttribute('aria-label', 'Start the chat');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; go.disabled = !ta.value.trim(); };
+  ta.oninput = () => { pv.ask = ta.value; grow(); };
+  ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask.requestSubmit(); } };
+  ask.onsubmit = (e) => { e.preventDefault(); if (ta.value.trim()) startProjectChat(p.project_id, ta.value); };
+  ask.append(ta, go);
+  pvInner.appendChild(ask);
+  setTimeout(grow, 0);
+  const lab = el('div', 'pv-label'); lab.id = 'pvChatsLabel'; pvInner.appendChild(lab);
+  const rows = el('div'); rows.id = 'pvChats'; pvInner.appendChild(rows);
+  fillProjectChats();
+}
+function fillProjectChats() {
+  const rows = document.getElementById('pvChats'), lab = document.getElementById('pvChatsLabel');
+  if (!rows || !lab) return;
+  const list = chatsInProject(pv.id);
+  lab.textContent = list.length ? `Chats in this project (${list.length})` : 'Chats in this project';
+  rows.innerHTML = '';
+  if (!list.length) {
+    rows.appendChild(el('div', 'fv-empty', historyState === 'loading' ? 'Loading the chats…'
+      : 'No chats in this project yet. Ask a question above to start one, or move a chat here with “Move to project…” in its menu.'));
+    return;
+  }
+  list.forEach(c => {
+    const row = el('div', 'fv-row pv-chat'); row.dataset.id = c.chat_id;
+    const m = el('div', 'm');
+    const t = el('button', 't', c.title || 'New chat'); t.type = 'button'; t.title = c.title || ''; t.onclick = () => openChat(c.chat_id);
+    m.appendChild(t);
+    const unsaved = isUnsaved(c.chat_id);
+    m.appendChild(el('div', 's', (c.pending ? 'Answering…' : 'Last message ' + agoText(c.updated_at)) + (unsaved ? ' · Not saved: it leaves the project when you reload' : '')));
+    row.appendChild(m);
+    if (!c.pending && onServer(c.chat_id) && !unsaved) {
+      const acts = el('div', 'acts');
+      acts.appendChild(fvAct(ICON.close, 'Remove', () => moveChat(c.chat_id, null)));
+      acts.lastChild.title = 'Remove from this project (the chat is kept)';
+      row.appendChild(acts);
+    }
+    rows.appendChild(row);
+  });
+}
+// After the chats or projects change: only the parts that list them are redrawn (typing in the page is kept)
+function refreshProjectView() {
+  if (projView.hidden) return;
+  if (pv.mode === 'list') { fillProjectGrid(); return; }
+  if (pv.mode === 'project') {
+    const p = projectById(pv.id);
+    if (!p) { openProjects('list'); pvSay('That project no longer exists.', true); return; }
+    const h = document.getElementById('pvTitle'); if (h && h.textContent !== p.name) { renderProjects(); return; }
+    fillProjectChats();
+  }
+}
+
+function renderProjectForm() {
+  const editing = pv.mode === 'edit', p = editing ? projectById(pv.id) : null;
+  const back = () => (editing ? openProjects('project', pv.id) : (pv.moveChat ? closeProjects() : openProjects('list')));
+  const top = pvTop(editing ? p.name : (pv.moveChat ? 'Back to the chat' : 'All projects'), back);
+  top.appendChild(pvCloseBtn());
+  pvInner.appendChild(top);
+  const h = el('h1', 'pv-formtitle', editing ? 'Edit project' : 'New project'); h.id = 'pvTitle'; pvInner.appendChild(h);
+  const f = el('form', 'pv-form'); f.id = 'pvForm'; f.noValidate = true;
+  const l1 = el('label', null, 'Name');
+  const name = el('input'); name.id = 'pvName'; name.maxLength = 100; name.autocomplete = 'off'; name.placeholder = 'For example: Winter exercise plan';
+  name.value = editing ? p.name : ''; l1.appendChild(name);
+  const l2 = el('label', null, 'Description ');
+  l2.appendChild(el('small', null, '(optional)'));
+  const desc = el('textarea'); desc.id = 'pvDesc'; desc.maxLength = 500; desc.placeholder = 'What is this project for?';
+  desc.value = editing ? (p.description || '') : ''; l2.appendChild(desc);
+  const err = el('div', 'pv-err'); err.id = 'pvErr'; err.setAttribute('role', 'alert');
+  const row = el('div', 'pv-row');
+  const cancel = el('button', 'pv-btn', 'Cancel'); cancel.id = 'pvCancel'; cancel.type = 'button'; cancel.onclick = back;
+  const save = el('button', 'pv-new', editing ? 'Save' : 'Create project'); save.id = 'pvSave'; save.type = 'submit';
+  const check = () => { save.disabled = !name.value.trim(); };
+  name.oninput = () => { err.textContent = ''; check(); };
+  row.append(cancel, save);
+  f.append(l1, l2, err, row);
+  if (pv.moveChat) f.insertBefore(el('div', 'pv-hint', 'The chat you were in moves into the new project.'), err);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const n = name.value.replace(/\s+/g, ' ').trim(), d = desc.value.trim();
+    if (!n) { err.textContent = 'Give the project a name.'; return; }
+    save.disabled = true; save.textContent = editing ? 'Saving…' : 'Creating…'; err.textContent = '';
+    const body = editing ? { name: n, description: d || null } : Object.assign({ name: n }, d ? { description: d } : {});
+    let r = null, data = null;
+    try {
+      r = await fetch(projectUrl(editing ? pv.id : ''), { method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) data = await r.json().catch(() => null);
+    } catch (e2) {}
+    if (projView.hidden || pvInner.querySelector('#pvForm') !== f) return;            // left the form meanwhile
+    if (data && data.project_id) {
+      const i = projects.findIndex(x => x.project_id === data.project_id);
+      if (i >= 0) projects[i] = data; else projects.unshift(data);
+      const moving = pv.moveChat;
+      openProjects('project', data.project_id);
+      pvSay(editing ? 'Project saved.' : `Project “${data.name}” made.`);
+      if (moving) moveChat(moving, data.project_id);
+      renderTitle();
+      return;
+    }
+    save.textContent = editing ? 'Save' : 'Create project'; check();
+    const code = r ? r.status : 0;
+    if (code === 409) err.textContent = `You have ${PROJECTS_MAX} projects, the most allowed. Delete one to make a new one.`;
+    else if (code === 400) err.textContent = 'The name must be 1 to 100 characters, and the description up to 500.';
+    else if (code === 404 && editing) { loadProjects(); err.textContent = 'That project no longer exists.'; }
+    else err.textContent = (editing ? 'The project could not be saved' : 'The project could not be made') + ': the server is unavailable. Try again in a moment.';
+  };
+  pvInner.appendChild(f);
+  check();
+  setTimeout(() => name.focus(), 0);
+}
+
+async function starProject(id, starred) {
+  const p = projectById(id); if (!p) return;
+  const old = p.starred; p.starred = starred; renderProjects();
+  let ok = false, code = 0;
+  try {
+    const r = await fetch(projectUrl(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ starred }) });
+    code = r.status; ok = r.ok;
+    if (ok) { const d = await r.json().catch(() => null); if (d && d.project_id) Object.assign(p, d); }
+  } catch (e) {}
+  if (!ok) {
+    if (code === 404) { loadProjects(); say('That project no longer exists.', true); return; }
+    p.starred = old; say('The project could not be ' + (starred ? 'starred' : 'unstarred') + ': the server is unavailable. Try again in a moment.', true);
+  }
+  renderProjects();
+}
+async function deleteProject(id) {
+  const p = projectById(id); if (!p) return;
+  let ok = false, code = 0, d = null;
+  try { const r = await fetch(projectUrl(id), { method: 'DELETE' }); code = r.status; ok = r.ok || r.status === 404; if (r.ok) d = await r.json().catch(() => null); } catch (e) {}
+  if (!ok) { say('The project could not be deleted: the server is unavailable. Try again in a moment.', true); return; }
+  projects = projects.filter(x => x.project_id !== id);
+  let n = 0;
+  chats.forEach(c => { if (c.project_id === id) { c.project_id = null; n++; } });
+  visitChats.forEach(c => { if (c.project_id === id) c.project_id = null; });
+  if (draftProject && draftProject.project === id) draftProject = null;
+  if (d && Number.isFinite(d.chats_kept)) n = d.chats_kept;
+  openProjects('list');
+  pvSay(`Project “${p.name}” deleted.` + (code === 404 ? '' : n ? ` Its ${n === 1 ? 'chat is' : n + ' chats are'} kept in Recents.` : ''));
+  renderChatList(); renderTitle();
+}
+document.getElementById('pvEdit').onclick = () => { closePops(); openProjects('edit', pv.id); };
+document.getElementById('pvDelete').onclick = (e) => {
+  e.stopPropagation();
+  const b = e.currentTarget;
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.lastChild.textContent = 'Delete? Chats are kept. Click again'; return; }
+  closePops(); deleteProject(pv.id);
+};
+
+// A new chat started on a project's page: it belongs to the project from its first question
+function startProjectChat(pid, text) {
+  if (currentController) { pvSay('Wait for the answer to finish (or press Stop), then start a new chat.', true); return; }
+  if (openingId) { pvSay('A chat is opening: try again in a moment.', true); return; }
+  const id = newChatId();
+  draftProject = { chat: id, project: pid };
+  pv.ask = '';
+  closeProjects();
+  showChat(id, []);
+  closeSidebarOnPhone();
+  promptInput.value = text || ''; syncInput();
+  if (promptInput.value.trim()) sendMessage(); else promptInput.focus();
+}
+
+// Move a saved chat into a project, or out of it (project_id null)
+async function moveChat(id, pid) {
+  const entry = chats.find(c => c.chat_id === id);
+  if (!entry) { say('Only chats saved in your history can be moved.', true); return; }
+  const old = entry.project_id || null;
+  if (old === (pid || null)) return;
+  entry.project_id = pid || null;
+  renderChatList(); renderTitle();
+  let ok = false, code = 0, d = null;
+  try {
+    const r = await fetch(historyUrl(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project_id: pid || null }) });
+    code = r.status; ok = r.ok; if (ok) d = await r.json().catch(() => null);
+  } catch (e) {}
+  if (ok) {
+    if (d && 'project_id' in d) entry.project_id = d.project_id || null;
+    const p = projectById(pid || old);
+    say(pid ? `Moved to “${p ? p.name : 'the project'}”.` : `Removed from “${p ? p.name : 'the project'}”. The chat is kept in Recents.`);
+  } else {
+    entry.project_id = old;
+    if (code === 404) { say('The chat could not be moved: the chat or the project no longer exists.', true); loadProjects(); loadHistory(true); }
+    else say('The chat could not be moved: history unavailable. Try again in a moment.', true);
+  }
+  renderChatList(); renderTitle();
+}
+function canMove(id) { return projectsState === 'ok' && onServer(id) && !isUnsaved(id) && !(chatEntry(id) || {}).pending; }
+function openMovePicker(id, anchor) {
+  const pop = document.getElementById('movePop');
+  closePops(); closeRowMenus();
+  pop.innerHTML = '';
+  const cur = projectOfChat(id);
+  pop.appendChild(el('div', 'pop-label', 'Move to project'));
+  const list = sortedProjects();
+  if (!list.length) pop.appendChild(el('div', 'pop-note', 'No projects yet.'));
+  list.forEach(p => {
+    const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(p.project_id === cur));
+    b.innerHTML = ICON.layers; b.appendChild(el('span', 'mp-name', p.name));
+    const tk = el('span', 'tick'); tk.innerHTML = ICON.check; b.appendChild(tk);
+    b.title = p.name;
+    b.onclick = (e) => { e.stopPropagation(); pop.hidden = true; if (p.project_id !== cur) moveChat(id, p.project_id); };
+    pop.appendChild(b);
+  });
+  if (cur) {
+    const r = el('button'); r.type = 'button'; r.id = 'mpRemove'; r.innerHTML = ICON.close; r.appendChild(document.createTextNode('Remove from project'));
+    r.onclick = (e) => { e.stopPropagation(); pop.hidden = true; moveChat(id, null); };
+    pop.appendChild(r);
+  }
+  if (projects.length < PROJECTS_MAX) {
+    const n = el('button'); n.type = 'button'; n.id = 'mpNew'; n.innerHTML = ICON.plus; n.appendChild(document.createTextNode('New project…'));
+    n.onclick = (e) => { e.stopPropagation(); pop.hidden = true; openProjects('new', null, { moveChat: id }); };
+    pop.appendChild(n);
+  }
+  pop.hidden = false;
+  const a = anchor.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let top = a.bottom + 4; if (top + h > window.innerHeight - 8) top = Math.max(8, a.top - h - 4);
+  pop.style.left = Math.max(8, Math.min(a.left, window.innerWidth - w - 8)) + 'px';
+  pop.style.top = top + 'px';
+}
+document.getElementById('tmMove').onclick = (e) => { e.stopPropagation(); openMovePicker(chatId, titleBtn); };
+document.getElementById('chatProject').onclick = () => { const pid = projectOfChat(chatId); if (projectById(pid)) openProjects('project', pid); };
+
 // ---------------------------------------------------------------- new chat / render
 function newChat() {
-  closeFiles();
+  closeFiles(); closeProjects();
   if (currentController) { status.textContent = 'Press Stop first, then start a new chat.'; return; }
   showChat(newChatId(), []);              // a new chat id; the plan and aircraft attached here stay with the old chat
   closeSidebarOnPhone();
@@ -1535,7 +2043,8 @@ function renderAll() {
   chatWindow.innerHTML = "";
   chatCol.classList.toggle('empty', messages.length === 0);
   renderTitle();
-  promptInput.placeholder = messages.length ? 'Reply to fauji.ai…' : 'How can I help you today?';
+  promptInput.placeholder = messages.length ? 'Reply to fauji.ai…'
+    : (draftProject && draftProject.chat === chatId ? 'Start a chat in this project…' : 'How can I help you today?');
   renderSaveNote();
   messages.forEach((m, i) => {
     if (m.role === 'user') appendUserBubble(m);
@@ -2069,7 +2578,8 @@ async function streamAssistantReply() {
   if (docIds.length) fileChats.add(chatId);                 // the server does not keep chats with an attached file
   if (!chatEntry(chatId)) {                                  // a new chat shows in the sidebar at once
     const now = new Date().toISOString();
-    visitChats.set(chatId, { chat_id: chatId, title: titleOf(messages), created_at: now, updated_at: now, messages: [], pending: true });
+    visitChats.set(chatId, { chat_id: chatId, title: titleOf(messages), created_at: now, updated_at: now, messages: [], pending: true,
+                             project_id: projectOfChat(chatId) });
   }
   renderChatList(); renderTitle(); renderSaveNote();
 
@@ -2081,6 +2591,7 @@ async function streamAssistantReply() {
         // The whole conversation so far is sent: this is what lets the model use earlier messages as context.
         messages: cleanHistory(messages.slice(0, placeholderIndex)),
         chat_id: chatId,                                     // the server saves the answer in this chat
+        ...(projectOfChat(chatId) && !onServer(chatId) ? { project_id: projectOfChat(chatId) } : {}),   // a new chat in a project
         ...(docIds.length ? { session_id: SESSION_ID, doc_ids: docIds } : {}),
         ...(planText ? { plan_context: planText } : {}),
         ...(aircraftIds ? { aircraft_ids: aircraftIds } : {})
@@ -2986,7 +3497,7 @@ const UPLOAD_GROUPS = [['all', 'All'], ['pdf', 'PDF'], ['docx', 'Word'], ['sheet
 const OUTPUT_GROUPS = [['all', 'All'], ['report', 'Reports'], ['code', 'Code'], ['table', 'Tables']];
 const groupOf = kind => (kind === 'excel' || kind === 'csv') ? 'sheet' : (kind === 'txt' || kind === 'md' || kind === 'html') ? 'text' : kind;
 function openFiles() {
-  closeViewer(); closeChatPanel();
+  closeProjects(); closeViewer(); closeChatPanel();
   if (!document.getElementById('sidePanel').hidden) document.getElementById('spClose').click();
   chatCol.hidden = true; filesView.hidden = false; filesBtn.classList.add('on');
   closeSidebarOnPhone();
@@ -3511,25 +4022,72 @@ function demoKeep(body, answer) {        // what the real server does with each 
   if (!body.chat_id || (body.doc_ids && body.doc_ids.length)) return;     // chats with an attached file are not kept
   const db = demoDb(), now = new Date().toISOString();
   const first = body.messages.find(m => m.role === 'user');
-  const chat = db[body.chat_id] || { chat_id: body.chat_id, title: ((first && first.content) || 'New chat').replace(/\s+/g, ' ').slice(0, 60), created_at: now, messages: [] };
+  const projectsDb = demoProjects();          // project_id counts only when the chat is first made, and only for a real project
+  const chat = db[body.chat_id] || { chat_id: body.chat_id, title: ((first && first.content) || 'New chat').replace(/\s+/g, ' ').slice(0, 60), created_at: now, messages: [],
+                                     project_id: projectsDb[body.project_id] ? body.project_id : null };
   // the conversation the page sent (earlier answers keep their votes and sources), then the new answer: a regenerated
   // answer replaces the old one
   const kept = body.messages.map((m, i) => { const o = chat.messages[i]; return o && o.role === m.role && o.content === m.content ? o : { role: m.role, content: m.content }; });
   chat.messages = kept.concat([answer]); chat.updated_at = now;
   db[body.chat_id] = chat; demoSave(db);
+  if (chat.project_id && projectsDb[chat.project_id]) { projectsDb[chat.project_id].updated_at = now; demoProjectsSave(projectsDb); }
+}
+const DEMO_PROJECTS = 'fauji.demoProjects';
+function demoProjects() { try { return JSON.parse(localStorage.getItem(DEMO_PROJECTS) || '{}') || {}; } catch (e) { return {}; } }
+function demoProjectsSave(db) { try { localStorage.setItem(DEMO_PROJECTS, JSON.stringify(db)); } catch (e) {} }
+// The lead's Projects API (projects_api_for_ui.md), for the demo
+function mockProjects(path, init, json) {
+  const db = demoProjects(), method = (init && init.method) || 'GET';
+  const id = decodeURIComponent(path.replace(/^.*\/projects\/?/, ''));
+  let b = {}; try { b = JSON.parse((init && init.body) || '{}') || {}; } catch (e) {}
+  const name = v => { const n = String(v == null ? '' : v).trim(); return n.length >= 1 && n.length <= 100 ? n : null; };
+  const desc = v => { if (v == null) return { ok: true, v: null }; const d = String(v).trim(); return d.length <= 500 ? { ok: true, v: d || null } : { ok: false }; };
+  if (!id) {
+    if (method === 'GET') return json({ projects: Object.values(db).sort((x, y) => (y.updated_at || '').localeCompare(x.updated_at || '')) });
+    if (method === 'POST') {
+      const n = name(b.name), d = desc(b.description);
+      if (!n || !d.ok) return json({ detail: 'Name 1-100 characters, description up to 500' }, 400);
+      if (Object.keys(db).length >= 50) return json({ detail: 'You have 50 projects already' }, 409);
+      const a = new Uint8Array(8); crypto.getRandomValues(a);
+      const now = new Date().toISOString(), pid = 'p-' + Array.from(a, x => x.toString(16).padStart(2, '0')).join('');
+      db[pid] = { project_id: pid, name: n, description: d.v, starred: false, created_at: now, updated_at: now };
+      demoProjectsSave(db); return json(db[pid], 201);
+    }
+    return json({ detail: 'Not allowed' }, 405);
+  }
+  const p = db[id];
+  if (!p) return json({ detail: 'Project not found' }, 404);
+  if (method === 'PATCH') {
+    if ('name' in b) { const n = name(b.name); if (!n) return json({ detail: 'Name 1-100 characters' }, 400); p.name = n; }
+    if ('description' in b) { const d = desc(b.description); if (!d.ok) return json({ detail: 'Description up to 500 characters' }, 400); p.description = d.v; }
+    if ('starred' in b) p.starred = !!b.starred;
+    demoProjectsSave(db); return json(p);
+  }
+  if (method === 'DELETE') {
+    const chatsDb = demoDb(); let n = 0;
+    Object.values(chatsDb).forEach(c => { if (c.project_id === id) { c.project_id = null; n++; } });
+    demoSave(chatsDb); delete db[id]; demoProjectsSave(db);
+    return json({ status: 'ok', chats_kept: n });
+  }
+  return json({ detail: 'Not allowed' }, 405);
 }
 function mockHistory(path, init, json) {
   const db = demoDb(), method = (init && init.method) || 'GET';
   const id = decodeURIComponent(path.replace(/^.*\/history\/?/, ''));
-  const info = c => ({ chat_id: c.chat_id, title: c.title, created_at: c.created_at, updated_at: c.updated_at });
+  const info = c => ({ chat_id: c.chat_id, title: c.title, created_at: c.created_at, updated_at: c.updated_at, project_id: c.project_id || null });
   if (!id && method === 'GET') return json({ chats: Object.values(db).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || '')).slice(0, 200).map(info) });
   if (!id && method === 'DELETE') { const n = Object.keys(db).length; demoSave({}); return json({ status: 'ok', deleted: n }); }
   if (!db[id]) return json({ detail: 'Chat not found' }, 404);
-  if (method === 'GET') return json(db[id]);
+  if (method === 'GET') return json(Object.assign({}, db[id], { project_id: db[id].project_id || null }));
   if (method === 'PATCH') {
-    const t = String((JSON.parse(init.body || '{}').title) || '').trim();
-    if (!t) return json({ detail: 'Empty title' }, 400);
-    db[id].title = t.slice(0, 200); demoSave(db); return json({ status: 'ok', title: db[id].title });
+    const b = JSON.parse(init.body || '{}') || {}, hasT = 'title' in b, hasP = 'project_id' in b;
+    if (!hasT && !hasP) return json({ detail: 'Nothing to change' }, 400);
+    const t = hasT ? String(b.title || '').trim() : '';
+    if (hasT && !t) return json({ detail: 'Empty title' }, 400);
+    if (hasP && b.project_id !== null && !demoProjects()[b.project_id]) return json({ detail: 'Project not found' }, 404);
+    if (hasT) db[id].title = t.slice(0, 200);
+    if (hasP) db[id].project_id = b.project_id;
+    demoSave(db); return json({ status: 'ok', title: db[id].title, project_id: db[id].project_id || null });
   }
   if (method === 'DELETE') { delete db[id]; demoSave(db); return json({ status: 'ok' }); }
   return json({ detail: 'Not allowed' }, 405);
@@ -3681,6 +4239,7 @@ function demoCitations(answer) {
 function mockServer(url, init) {
   const path = new URL(url).pathname;
   const json = (obj, code = 200) => Promise.resolve(new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json' } }));
+  if (path.includes('/projects')) return mockProjects(path, init, json);
   if (path.includes('/history')) return mockHistory(path, init, json);
   if (path.endsWith('/chat')) {
     const body = JSON.parse(init.body);
