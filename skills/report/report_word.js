@@ -26,8 +26,9 @@
       .then(rules => rules.join('')).catch(e => { fontCss = null; throw e; });
     return fontCss;
   }
-  async function figurePng(map, ctx) {
-    const { svg, width, height } = window.FaujiReport.figureSvg(map, ctx, document);
+  async function figurePng(map, ctx) { return svgPng(window.FaujiReport.figureSvg(map, ctx, document), ctx); }
+  async function svgPng(fig, ctx) {                         // {svg, width, height} -> a PNG picture, drawn 3 times larger
+    const { svg, width, height } = fig;
     svg.setAttribute('xmlns', NS); svg.setAttribute('width', width); svg.setAttribute('height', height);
     let css = '';
     try { css = await fonts(ctx.base || 'skills/report/'); } catch (e) { css = ''; }   // without them the labels use Arial
@@ -157,7 +158,7 @@
           body.push(table(b));
           body.push(b.note ? note(b.note) : para([], { spacing: { before: 0, after: 120 } }));
         } else if (b.type === 'range_map') {
-          if (b.error) { body.push(para([run('Range map not drawn: ' + b.error + '.', { color: C.red, size: 16 })], { spacing: { after: 160 } })); continue; }
+          if (b.error) { body.push(para([run('Map not drawn: ' + b.error + '.', { color: C.red, size: 16 })], { spacing: { after: 160 } })); continue; }
           figures += 1;
           const pic = await figurePng(b.map, ctx);
           const h = Math.round(PX * pic.height / pic.width);
@@ -170,6 +171,16 @@
             body.push(table(R.reachTable(b.map)));
             body.push(note(R.reachNote(b.map) + (b.note ? ' ' + b.note : '')));
           }
+        } else if (b.type === 'radius_chart') {             // the radius of action charts, as pictures of the PDF's figures
+          const fig = R.chartFigureSvg ? R.chartFigureSvg(b, document) : null;
+          if (!fig) continue;
+          figures += 1;
+          const pic = await svgPng(fig, ctx);
+          const h = Math.round(PX * pic.height / pic.width), cap = R.chartCaption(b);
+          body.push(para([new ImageRun({ type: 'png', data: pic.data, transformation: { width: PX, height: h },
+                                         altText: { name: 'Figure ' + figures, title: 'Figure ' + figures, description: cap } })],
+                         { keepNext: true, spacing: { before: 60, after: 60 } }));
+          body.push(note('Figure ' + figures + '. ' + cap, { spacing: { before: 0, after: 160 }, indent: { left: 0 } }));
         }
       }
     }

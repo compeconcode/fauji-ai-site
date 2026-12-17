@@ -90,6 +90,12 @@
       catch (e) { out.error = e.plain ? e.message : 'its numbers could not be read'; }
       return out;
     }
+    if (type === 'radius_chart') {         // added by the chat page to a report after a radius of action result (not by the model)
+      const variants = list(b.variants).filter(v => v && typeof v === 'object').slice(0, 6)
+        .map((v, i) => ({ label: txt(v.label) || 'Variant ' + (i + 1), slot: Number.isInteger(v.slot) && v.slot >= 0 && v.slot < 6 ? v.slot : i,
+                          result: v.result && typeof v.result === 'object' ? v.result : {} }));
+      return variants.length ? { type, kind: txt(b.kind) === 'fuel' ? 'fuel' : 'profile', variants, caption: txt(b.caption) } : null;
+    }
     const t = txt(b.text);                 // a block type this version does not know: its words are kept as a paragraph
     return t ? { type: 'paragraph', text: t } : null;
   }
@@ -161,6 +167,7 @@
       case 'bullets': { const ul = el('ul', 'rp-ul'); b.items.forEach(x => ul.appendChild(el('li', '', inline(x)))); return ul; }
       case 'table': { const f = D.createDocumentFragment(); f.appendChild(table(b)); if (b.note) f.appendChild(el('div', 'rp-note', inline(b.note))); return f; }
       case 'range_map': return rangeMap(b, ctx);
+      case 'radius_chart': return radiusChart(b, ctx);
       default: return D.createDocumentFragment();
     }
   }
@@ -185,7 +192,7 @@
   // A range map: the figure, then (with "table": true) each place's distance from the base and whether it is inside each ring
   function rangeMap(b, ctx) {
     const f = D.createDocumentFragment();
-    if (b.error) { f.appendChild(el('div', 'rp-error', 'Range map not drawn: ' + esc(b.error) + '.')); return f; }
+    if (b.error) { f.appendChild(el('div', 'rp-error', 'Map not drawn: ' + esc(b.error) + '.')); return f; }
     const M = b.map;
     ctx.figures += 1;
     const fig = el('figure', 'rp-figure');
@@ -196,6 +203,28 @@
       f.appendChild(table(reachTable(M))).classList.add('rp-reach');
       f.appendChild(el('div', 'rp-note', esc(reachNote(M)) + (b.note ? ' ' + inline(b.note) : '')));
     }
+    return f;
+  }
+
+  // ---------------------------------------------------------------- radius of action charts (skills/radius_core.js)
+  const chartCaption = b => b.caption || (b.kind === 'fuel' ? 'Fuel use: where the fuel goes, for each variant.' : 'Mission profile: where the aircraft flies (heights not to scale).');
+  // {svg, width, height} of a radius_chart block in the given document, or null when no variant can be drawn
+  function chartFigureSvg(b, doc) {
+    const RA = window.FaujiRadius;
+    if (!RA) return null;
+    const vs = b.variants.map(v => ({ label: v.label, slot: v.slot, result: RA.checkResult(v.result) }));
+    if (!vs.some(RA.charted)) return null;
+    return (b.kind === 'fuel' ? RA.fuelSvg : RA.profileSvg)(vs, { doc: doc || D, mode: 'light', width: 640, interactive: false });
+  }
+  function radiusChart(b, ctx) {
+    const f = D.createDocumentFragment();
+    const got = chartFigureSvg(b, D);
+    if (!got) return f;
+    ctx.figures += 1;
+    const fig = el('figure', 'rp-figure rp-chart');
+    fig.appendChild(got.svg);
+    fig.appendChild(el('figcaption', '', 'Figure ' + ctx.figures + '. ' + esc(chartCaption(b))));
+    f.appendChild(fig);
     return f;
   }
 
@@ -216,6 +245,10 @@
     { stroke: '#1d6b52', dash: '2 2.5', fill: 'none', w: 1.3 },
     { stroke: '#4a3d9e', dash: '8 3 2 3', fill: 'none', w: 1.3 },
     { stroke: '#7a5a12', dash: '3 3', fill: 'none', w: 1.3 }];
+  // a ring of a radius-of-action variant wears that variant's colour and dash (as on the skill's map and in the charts)
+  const ringStyle = (r, i) => (r.slot != null && window.FaujiRadius)
+    ? { stroke: window.FaujiRadius.COLORS.light[r.slot], dash: window.FaujiRadius.DASH[r.slot] || '', fill: 'none', w: 1.6 }
+    : RING_STYLES[i % RING_STYLES.length];
   const NICE_KM = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500];
 
   function rangeFigure(M, ctx) {
@@ -267,7 +300,7 @@
 
     // rings: every point exactly radius_km from the base on WGS-84
     const ringS = ringKm.map(pts => pts.map(toS));
-    ringS.forEach((pts, i) => { const st = RING_STYLES[i % RING_STYLES.length];
+    ringS.forEach((pts, i) => { const st = ringStyle(M.rings[i], i);
       add('path', { d: pathOf(pts, true), fill: st.fill, stroke: st.stroke, 'stroke-width': st.w, 'stroke-dasharray': st.dash }); });
 
     // legend, scale bar and borders note go in the corners where they cover the least
@@ -315,7 +348,7 @@
     const [lx, ly] = corners[lc];
     add('rect', { x: lx, y: ly, width: lw, height: lh, fill: 'rgba(255,255,255,0.93)', stroke: '#b9c3ce', 'stroke-width': 0.6 });
     legend.forEach((s, i) => {
-      const st = RING_STYLES[i % RING_STYLES.length], y = ly + 15 + i * 13;
+      const st = ringStyle(M.rings[i], i), y = ly + 15 + i * 13;
       add('line', { x1: lx + 10, y1: y - 3, x2: lx + 32, y2: y - 3, stroke: st.stroke, 'stroke-width': st.w + 0.3, 'stroke-dasharray': st.dash });
       add('text', { x: lx + 38, y, 'font-size': 7.6, 'font-family': FONT, fill: '#16191d' }).textContent = s;
     });
@@ -370,5 +403,5 @@
   }
 
   window.FaujiReport = { FENCE, parse, check, isChecked: spec => CHECKED.has(spec), render, pageCss, inline, runs, fileName, dateLine,
-                         ringText, reachTable, reachNote, figureCaption, figureSvg };
+                         ringText, reachTable, reachNote, figureCaption, figureSvg, chartFigureSvg, chartCaption };
 })();

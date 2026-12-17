@@ -22,11 +22,14 @@
    To add a second skill later: add an <option> to #skillSelect, its guide text to GUIDES, and its own
    form/result pages.
 
-   Range map (range_form.html + range_map.html, maths in range_core.js): the Inputs page posts {type:"range-show", spec};
-   the spec is stored in sessionStorage["rangeMap"] and the map page draws it. A point clicked on the map comes back as
-   {type:"range-pick"} and is passed on to the Inputs page. A finished map is attached to the next question as a
-   ```fauji-map block inside the question's text, so it stays in the chat history; the chat shows such blocks as map
-   cards, and their "Open map" button calls window.openRangeMap(spec). */
+   Radius of action (was "Range map"; its code name is still range_map; range_form.html + range_map.html, maths in
+   range_core.js and radius_core.js): the Inputs page posts {type:"range-show", spec} with the base and the places to
+   check, and {type:"radius-calc", request} when Calculate is pressed. The request goes to POST /tools/radius_of_action
+   (the "Radius of action tool: frontend guide"); until the server has it, the guide's sample response is read from
+   skills/data/radius_of_action_mock.json. The results are stored in sessionStorage["radiusResults"], their rings (one
+   per variant with a radius) in sessionStorage["rangeMap"], and the map page draws both. A point clicked on the map
+   comes back as {type:"range-pick"} and is passed on to the Inputs page. A radius result in the chat opens here with
+   window.openRadiusResults(); a ```fauji-map card in the chat opens its map with window.openRangeMap(spec). */
 
 (function () {
   const SKILL_URL = CHAT_URL.replace(/\/chat$/, "/skills/patrol_planning/run");   // follows CHAT_URL, like UPLOAD_URL
@@ -39,6 +42,12 @@
   const REPORT_KEY = "aircraftReport";     // read by aircraft_report.html
   const SKILL_KEY = "fauji.skill";         // the skill chosen in the dropdown, remembered for this tab
   const RANGE_KEY = "rangeMap";            // read by range_map.html and range_form.html
+  const RES_KEY = "radiusResults";         // the radius of action results, read by range_map.html
+  const RADIUS_URL = CHAT_URL.replace(/\/chat$/, "/tools/radius_of_action");
+  const RADIUS_MOCK = "skills/data/radius_of_action_mock.json";
+  // The guide: the endpoint comes later; until then the mock response from a local file. To use the server, set this to
+  // true (tests turn it on with window.FAUJI_RADIUS_SERVER = true before the page loads).
+  const RADIUS_USE_SERVER = window.FAUJI_RADIUS_SERVER === true;
 
   const $ = id => document.getElementById(id);
   const layout = $("layout"), panel = $("sidePanel"), divider = $("spDivider");
@@ -52,9 +61,9 @@
     aircraft_specs:  { form: "skills/aircraft_form.html", formTitle: "Choose aircraft",
                        result: "skills/aircraft_report.html", resultTitle: "Aircraft comparison", stored: REPORT_KEY,
                        empty: "No comparison yet. Choose aircraft in Inputs and press Show comparison." },
-    range_map:       { form: "skills/range_form.html", formTitle: "Range map inputs",
-                       result: "skills/range_map.html", resultTitle: "Range map", stored: RANGE_KEY,
-                       empty: "No map yet. Choose a starting base and a range in Inputs." },
+    range_map:       { form: "skills/range_form.html", formTitle: "Radius of action inputs",
+                       result: "skills/range_map.html", resultTitle: "Radius of action", stored: RANGE_KEY,
+                       empty: "No result yet. Pick a base, aircraft, profiles and loads, then Calculate." },
   };
   let skill = "patrol_planning";
   try { const s = sessionStorage.getItem(SKILL_KEY); if (PAGES[s]) skill = s; } catch (e) {}
@@ -238,9 +247,12 @@
     catch (e) { console.warn("plan description failed", e); }
   }
 
-  /* ---------- range map ---------- */
+  /* ---------- radius of action (the map) ---------- */
+  const readStored = () => { try { return JSON.parse(sessionStorage.getItem(RANGE_KEY) || "null"); } catch (e) { return null; } };
   // Store the map and draw it: in the open map page if it is showing, else by (re)loading the Result section.
+  // The Inputs page sends the base and places only: the rings stay those of the results (or of a map opened from the chat).
   function showRange(spec, partial, focus) {
+    if (!spec.rings || !spec.rings.length) { const prev = readStored(); spec.rings = prev && Array.isArray(prev.rings) ? prev.rings : []; }
     try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(spec)); } catch (e) { return; }
     let live = false;
     try { live = !resultFrame.hidden && /range_map\.html/.test(resultFrame.src || "") && !!resultFrame.contentWindow.FaujiRangeMapReady; } catch (e) {}
@@ -250,9 +262,68 @@
     if (focus) setCollapsed($("secInputs"), true);             // Show on map: give the map the room
   }
 
-  // called by a map card in the chat: open that map in the Range map skill
+  // ---- the radius of action calculation: one request with 1 to 6 variants, one result per variant
+  let lastRadius = null, radiusToken = 0;
+  function ringsOf(res) {                 // one ring per variant with a radius, in the variant's colour
+    if (!res || res.state !== "done" || !window.FaujiRadius) return [];
+    return res.variants.map((v, i) => {
+      const r = window.FaujiRadius.checkResult(v.result);
+      return r.status === "ok" ? { label: v.label, radius_km: r.radius_km, slot: v.slot != null ? v.slot : i } : null;
+    }).filter(Boolean);
+  }
+  function setResults(res, focus) {
+    try { sessionStorage.setItem(RES_KEY, JSON.stringify(res)); } catch (e) { return; }
+    const stored = readStored() || { places: [] };
+    stored.rings = ringsOf(res);
+    try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(stored)); } catch (e) {}
+    showRange(stored, true, focus);
+    // a real result from the form goes with the next question, like a map (never the sample)
+    if (res.state === "done" && !res.sample && res.source === "form" && stored.base && stored.rings.length) setRangeMap(stored);
+  }
+  async function runRadius(request) {
+    if (!request || !Array.isArray(request.variants) || !request.variants.length) return;
+    lastRadius = request;
+    const token = ++radiusToken, labels = request.variants.map(v => v.label);
+    setResults({ v: 1, state: "calculating", source: "form", labels, variants: [], removed: [] }, true);
+    let data = null;
+    try {
+      const r = RADIUS_USE_SERVER
+        ? await fetch(RADIUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) })
+        : await fetch(RADIUS_MOCK, { cache: "no-store" });
+      if (r.ok) data = await r.json();
+    } catch (e) { data = null; }
+    if (token !== radiusToken) return;                       // a newer calculation was started
+    if (!data || !Array.isArray(data.results) || !window.FaujiRadius) {
+      setResults({ v: 1, state: "error", source: "form", labels, variants: [], removed: [], error: "Couldn't reach the tool." });
+      return;
+    }
+    const variants = window.FaujiRadius.fromResponse(data).map((v, i) => ({ label: v.label, result: v.raw, slot: i }));
+    setResults({ v: 1, state: "done", source: "form", sample: !RADIUS_USE_SERVER, variants, removed: [], selected: null });
+  }
+  function clearRadius() {
+    radiusToken++; lastRadius = null;
+    try { sessionStorage.removeItem(RES_KEY); sessionStorage.setItem(RANGE_KEY, JSON.stringify({ rings: [], places: [] })); } catch (e) {}
+    showRange({ rings: [], places: [] }, true);
+  }
+  // called by the chat page: a radius result from the chat ({variants: [{label, raw}], removed}), shown here beside it
+  window.openRadiusResults = got => {
+    if (!mapsOn() || !got || !Array.isArray(got.variants) || !got.variants.length) return;
+    radiusToken++;
+    const res = { v: 1, state: "done", source: "chat", sample: false, removed: got.removed || [], selected: null,
+                  variants: got.variants.map((v, i) => ({ label: v.label, result: v.raw || {}, slot: i })) };
+    try { sessionStorage.setItem(RES_KEY, JSON.stringify(res)); } catch (e) { return; }
+    const stored = readStored() || { places: [] };           // the base and places the user picked stay
+    stored.rings = ringsOf(res);
+    try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(stored)); } catch (e) { return; }
+    switchSkill("range_map");
+    if (panel.hidden) openPanel();
+    setCollapsed($("secInputs"), !!stored.base);   // give the results the room; without a base Inputs stay open to pick it
+  };
+
+  // called by a map card in the chat: open that map in the Radius of action skill
   window.openRangeMap = spec => {
     if (!mapsOn()) return;
+    try { sessionStorage.removeItem(RES_KEY); } catch (e) {}        // a plain map: no radius results with it
     try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(spec)); } catch (e) { return; }
     switchSkill("range_map");                   // reloads Inputs (it reads the map) and shows the map
     if (panel.hidden) openPanel();
@@ -264,6 +335,7 @@
     if (!m) return;
     if (e.source === resultFrame.contentWindow) {            // the map page: a clicked point goes to the Inputs page
       if (m.type === "range-pick" && m.point) { try { formFrame.contentWindow.postMessage(m, location.origin); } catch (err) {} }
+      else if (m.type === "radius-retry" && lastRadius) runRadius(lastRadius);
       return;
     }
     if (e.source !== formFrame.contentWindow) return;        // only our own form
@@ -271,6 +343,8 @@
     else if (m.type === "aircraft-list") aircraftList();
     else if (m.type === "aircraft-compare" && Array.isArray(m.ids)) aircraftCompare(m.ids);
     else if (m.type === "range-show" && m.spec && skill === "range_map") showRange(m.spec, !!m.partial, !!m.focus);
+    else if (m.type === "radius-calc" && m.request && skill === "range_map") runRadius(m.request);
+    else if (m.type === "radius-clear" && skill === "range_map") clearRadius();
   });
 
   /* ---------- the plan inside the chat: chip + text sent with each question ---------- */
@@ -425,7 +499,7 @@
   // called by the chat page when a question with a map failed to send: attach that map again
   window.reattachMap = raw => { const r = window.FaujiRange && window.FaujiRange.parseSpec(raw); if (r && r.spec) setRangeMap(r.spec); };
 
-  const MAP_QUESTION = "Explain this range map in plain words: which places are within range and by how much, and what the rings mean.";
+  const MAP_QUESTION = "Explain this map in plain words: which places are within range and by how much, and what the rings mean.";
 
   function renderMapChip() {
     if (mapChip) { mapChip.remove(); mapChip = null; }
@@ -435,7 +509,7 @@
     mapChip.className = "chip";
     const label = document.createElement("span");
     const n = (k, w) => k + " " + w + (k === 1 ? "" : "s");
-    label.textContent = "Range map attached: " + mapSpec.base.name + " · " + n(mapSpec.rings.length, "ring") +
+    label.textContent = "Map attached: " + mapSpec.base.name + " · " + n(mapSpec.rings.length, "ring") +
                         (mapSpec.places.length ? " · " + n(mapSpec.places.length, "place") : "");
     mapChip.appendChild(label);
     const btn = (text, title, fn, cls) => {
@@ -507,29 +581,34 @@
       assumptions: "Note: the library holds public figures only. Figures for Indian variants can differ from published figures, and some figures are old. Check the source before relying on a number."
     },
     range_map: {
-      title: "Range map",
-      what: "Draws how far an aircraft can reach from a base, as a ring drawn correctly on the Earth, and says in plain words whether other places are inside that range.",
+      title: "Radius of action",
+      what: "Works out how far an aircraft can fly out, do its mission and come back (its radius of action), for one or more mission profiles and loads, " +
+            "and draws each result as a ring around a base, measured correctly on the Earth.",
       how: [
-        "Choose the starting base: type its name or its coordinates, or click a base (a dot) or any point on the map.",
-        "Enter the range: how far the aircraft can fly out and still get back. Add more rings for other loads or flight profiles.",
-        "Add the places to check in the same way, then press Show on map.",
-        "Every distance is measured along the Earth's surface (WGS-84), and every point of a ring is exactly its distance from the base."
+        "Pick the starting base (type it, or click a base or any point on the map), the aircraft, one or more mission profiles and up to 3 loads. Each profile with each load is one variant, up to 6.",
+        "Press Calculate. Each variant gets a card with its radius, a ring on the map in the card's colour, a line in the mission profile chart and a bar in the fuel use chart.",
+        "Click a card to see its working under Show working: the inputs and where each one came from, the calculation step by step, and the assumptions.",
+        "A radius question in the chat opens the same results beside the answer."
       ],
       read: [
-        "\u2713 inside a ring: the place is within that distance of the base, with how many km to spare. \u2717 outside: how far beyond the ring it is.",
-        "If you say the range is an estimate (for example \u00b115%), places nearer the ring than that are marked \u201ccould go either way\u201d.",
-        "On this flat map the rings look slightly stretched towards the north. That is correct: flat maps stretch the north.",
-        "Click anywhere on the map for its distance and bearing from the base. Download GeoJSON or KML to open the map in other tools, such as Google Earth."
+        "Card: the radius in nautical miles (large) and km, and the fuel available for the mission. A badge marks values not yet checked, or values given but not used.",
+        "Data missing: the data files lack values this variant needs (the card lists them). Can\u2019t calculate: an input could not be used. Neither gets a ring or a chart line.",
+        "Mission profile: where the aircraft flies, high or low (not to scale), out to the target and back. Point at a dot for the aircraft's weight there.",
+        "Fuel use: where the fuel goes: take-off and climb, cruise out, combat, cruise back, landing, and the reserve and trapped fuel that is not burnt. Point at a part for its amount.",
+        "With no weights given (a textbook question), weights are shown as % of the take-off weight.",
+        "\u2713 inside a ring: a place to check is within that radius of the base, with how many km to spare."
       ],
       inputs: [
-        "Starting base: a base from the list, or coordinates.",
-        "Range in km or nautical miles (NM), with an optional label.",
-        "Places to check (optional), up to 20.",
-        "How exact the range is (optional)."
+        "Starting base: only centres the rings; the calculation does not use it.",
+        "Aircraft: from the tool's data files (now the F-16A-15).",
+        "Mission profiles: HI-HI-HI, HI-LO-HI, LO-LO-LO.",
+        "Loads: up to 3, each a name and rows of store, count and whether it is dropped at the target.",
+        "Advanced (optional): combat time, reserves, low-level dash distance, weights, cruise speed, TSFC, L/D and fuel flows. Not used yet: the server picks these values itself.",
+        "Places to check (optional), up to 20."
       ],
-      assumptions: "Note: the range is what you enter; this skill does not work it out from fuel and load. Distances are straight lines along the Earth's surface, with no routing around anything. Bases and borders come from public sources and are approximate.",
-      after: "When you show a map, it is attached to your next question (see the chip above the message box), so you can ask the chat about it. " +
-             "The map then stays in the chat as a card, and opens again from the card's Open map button."
+      assumptions: "Note: until the server's calculation is ready, Calculate shows a sample result from a test file; radius results in the chat come from the server. " +
+                   "The tool assumes straight flight out and back with no wind. Bases and borders come from public sources and are approximate.",
+      after: "A radius result in the chat stays there as a card; its Open button shows it here again. A report asked for afterwards includes the map, the results, both charts and the working."
     }
   };
 
@@ -587,7 +666,7 @@
     if (route.skill === "patrol_planning")
       return { q: "This looks like a patrol-planning problem. Open the planner?", yes: "Open planner" };
     if (route.skill === "range_map")
-      return { q: "This looks like a range question. Open the range map?", yes: "Open range map" };
+      return { q: "This looks like a radius of action question. Open Radius of action?", yes: "Open radius of action" };
     if (route.ids.length > 1)
       return { q: "Compare " + andJoin(route.names) + " in the side panel?", yes: "Open comparison" };
     if (route.ids.length === 1)
@@ -602,7 +681,7 @@
 
   async function acceptOffer(route) {
     if (route.skill === "range_map") {
-      status.textContent = "Range map opened. Your question stays in the box.";
+      status.textContent = "Radius of action opened. Your question stays in the box.";
       openSkill("range_map");
       return;
     }

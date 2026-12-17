@@ -1,0 +1,4 @@
+{"note": "Aircraft and stores the Radius of action form offers: the ones in the tool's data files (17 Dec 2026). Replace with the server's list when it has one.",
+ "aircraft": [{"id": "F-16A-15", "name": "F-16A-15"}],
+ "stores": [{"id": "MK-82", "name": "Mk-82", "short": "Mk-82", "plural": "Mk-82", "dropped": true},
+            {"id": "TANK-370GAL", "name": "370 gal tank (TANK-370GAL)", "short": "tank", "plural": "tanks", "dropped": false}]}

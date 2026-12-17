@@ -1,0 +1,20 @@
+{"results": [
+  {"label": "HI-HI-HI · Clean",
+   "result": {"status": "ok", "radius_km": 980.0, "radius_nm": 529.2,
+              "profile": "HI-HI-HI", "aircraft": "F-16A-15",
+              "inputs": {"speed": {"value": 935, "unit": "km/h", "source": "F-16A/B Flight Manual, p. 452 (draft, unverified)"},
+                         "takeoff_frac": {"value": 0.97, "unit": "", "source": "Raymer, Aircraft Design, p. 67"}},
+              "unverified_inputs": ["speed"], "given_but_not_used": [],
+              "steps": ["Fuel available for the mission = 3,311 kg - 500 kg - 166 kg = 2,645 kg",
+                        "take-off: 10,796 kg x 0.97 = 10,472 kg",
+                        "climb: 10,472 kg x 0.985 = 10,315 kg",
+                        "cruise out (529.2 nm): 10,315 kg / 1.0822 = 9,532 kg",
+                        "combat: 9,532 kg - 667 kg = 8,865 kg",
+                        "cruise back (529.2 nm): 8,865 kg / 1.0822 = 8,192 kg",
+                        "descent and landing: 8,192 kg x 0.995 = 8,151 kg",
+                        "Fuel burnt = 10,796 kg - 8,151 kg = 2,645 kg, equal to the fuel available, at radius 529 nm"],
+              "assumptions": ["straight flight out and back, no wind"]}},
+  {"label": "HI-LO-HI · 4 Mk-82",
+   "result": {"status": "data_missing",
+              "missing": ["low_speed (low-level dash speed)", "low_l_over_d (low-level dash L/D)"]}}
+]}

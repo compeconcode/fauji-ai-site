@@ -19,7 +19,7 @@
 
   const KM_PER_NM = 1.852;          // exact, by definition of the international nautical mile
   const MAX_RADIUS_KM = 5000;       // this is a regional map
-  const MAX_RINGS = 5, MAX_PLACES = 20;
+  const MAX_RINGS = 6, MAX_PLACES = 20;   // 6: one ring per variant of the Radius of action tool
   const EDGE_ERROR_M = 5;           // straight edges between ring points stay this close to the true ring
   const ROUTE_STEP_KM = 5;
   const MERC_R = 6378137;           // sphere radius web maps use
@@ -175,7 +175,9 @@
       if (!r || typeof r !== 'object') fail('Ring ' + (i + 1) + ' is not readable');
       const km = r.radius_km != null ? r.radius_km : (r.radius_nm != null ? num(r.radius_nm, 'Ring ' + (i + 1) + ' range') * KM_PER_NM : undefined);
       const radius_km = radius(km, 'Ring ' + (i + 1) + ' range');
-      return { label: text(r.label, 80, fmtKm(radius_km) + ' ring'), radius_km };
+      const ring = { label: text(r.label, 80, fmtKm(radius_km) + ' ring'), radius_km };
+      if (Number.isInteger(r.slot) && r.slot >= 0 && r.slot < 6) ring.slot = r.slot;      // a radius-of-action variant's colour
+      return ring;
     });
     if (!out.rings.length && !partial) fail('Enter a range for at least one ring');
     const places = Array.isArray(spec.places) ? spec.places : [];
@@ -259,7 +261,7 @@
       return '  <Placemark><name>' + esc(p.label || p.name || '') + '</name>' + (desc.length ? '<description>' + esc(desc.join(' ')) + '</description>' : '') +
              '<styleUrl>#' + style[p.layer] + '</styleUrl>' + geom(ft.geometry) + '</Placemark>';
     });
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>' + esc(title || spec.title || 'Range map') + '</name>\n' +
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>' + esc(title || spec.title || 'Radius of action map') + '</name>\n' +
       '  <Style id="base"><IconStyle><scale>1.1</scale></IconStyle></Style>\n  <Style id="target"><IconStyle><scale>0.9</scale></IconStyle></Style>\n' +
       '  <Style id="ring"><LineStyle><color>ff2d2da3</color><width>3</width></LineStyle><PolyStyle><color>262d2da3</color></PolyStyle></Style>\n' +
       '  <Style id="route"><LineStyle><color>ff5e5f5f</color><width>2</width></LineStyle></Style>\n' + marks.join('\n') + '\n</Document>\n</kml>\n';
