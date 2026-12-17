@@ -2,13 +2,13 @@
 <html lang="en" data-theme="light"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Range map inputs</title>
+<title>Radius of action inputs</title>
 <link rel="stylesheet" href="patrol_style.css">
 <link rel="stylesheet" href="range_style.css">
 </head>
 <body class="rf">
 <div class="wrap narrow">
-  <p class="lead">Choose where the aircraft starts, how far it can go, and the places to check. You can also click the map.</p>
+  <p class="lead">Pick a base, the aircraft, one or more mission profiles and loads, then press Calculate. Each profile with each load is one variant (up to 6).</p>
 
   <form id="form" class="card" autocomplete="off" novalidate>
     <h2>Inputs</h2>
@@ -18,27 +18,33 @@
         <label for="baseIn">Starting base</label>
         <input id="baseIn" list="baseList" placeholder="Type a base name, or coordinates such as 24.89, 66.94" aria-describedby="basePicked">
         <span class="picked" id="basePicked" aria-live="polite"></span>
+        <span class="hint">Only centres the rings on the map; the calculation does not use it. You can also click the map.</span>
       </div>
 
-      <div>
-        <div class="f"><label>Range (how far it can fly out and still get back)</label></div>
-        <div id="rings"></div>
-        <button type="button" class="linkbtn" id="addRing">+ Add another ring</button>
-        <span class="hint" style="display:block;font-size:11.5px;color:#8590a0">Each ring is one range, for example one per load or flight profile. The label is shown on the map.</span>
+      <div class="f">
+        <label for="aircraftIn">Aircraft</label>
+        <select id="aircraftIn"></select>
       </div>
 
-      <div class="row">
-        <div class="f">
-          <label for="unc">How exact is the range?</label>
-          <select id="unc">
-            <option value="">Not set</option>
-            <option value="10">Estimate, ±10%</option>
-            <option value="15">Estimate, ±15%</option>
-            <option value="20">Estimate, ±20%</option>
-          </select>
-          <span class="hint">Places closer to the edge than this are marked "could go either way".</span>
-        </div>
+      <fieldset class="f profiles" id="profiles">
+        <legend>Mission profiles</legend>
+        <div class="checks" id="profileChecks"></div>
+      </fieldset>
+
+      <div class="f">
+        <label id="loadsLabel">Loads</label>
+        <div id="loads" aria-labelledby="loadsLabel"></div>
+        <button type="button" class="linkbtn" id="addLoad">+ Add a load</button>
+        <span class="hint">Up to 3 loads. A load with no stores is flown clean.</span>
       </div>
+
+      <div class="vline" id="variantsLine" aria-live="polite"></div>
+
+      <details class="adv" id="advanced">
+        <summary>Advanced (optional): not used yet, the server picks these values itself</summary>
+        <div class="adv-grid" id="advGrid"></div>
+        <span class="hint">The tool solves the radius to 0.05 km, so there is no accuracy input.</span>
+      </details>
 
       <div class="f">
         <label for="placeIn">Places to check</label>
@@ -52,29 +58,48 @@
 
       <div class="formerr" id="formErr" role="alert"></div>
       <div class="actions">
-        <button type="submit" class="primary" id="showBtn">Show on map</button>
+        <button type="submit" class="primary" id="calcBtn">Calculate</button>
         <button type="button" class="secondary" id="clearBtn">Clear</button>
       </div>
+      <p class="sample-note" id="sampleNote">For now Calculate shows the sample result from a test file: it does not change with these inputs.</p>
     </div>
   </form>
   <datalist id="baseList"></datalist>
 </div>
 <script src="../vendor/geographiclib-geodesic-2.2.0.min.js"></script>
 <script src="range_core.js"></script>
+<script src="radius_core.js"></script>
 <script>
 (function () {
   'use strict';
-  const R = window.FaujiRange;
+  const R = window.FaujiRange, RA = window.FaujiRadius;
   const $ = id => document.getElementById(id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const FORM_KEY = 'radiusForm';
+  // Advanced values (shared by all variants). Not sent yet: the server picks these values itself (the team's answer,
+  // 17 Dec). They are kept here (and in radius-calc's 'advanced') so the request can carry them later.
+  const ADVANCED = [
+    { key: 'combat_time', label: 'Combat time', unit: 'min', dflt: '2' },
+    { key: 'reserve_loiter', label: 'Reserve loiter time', unit: 'min', dflt: '20' },
+    { key: 'reserve_extra', label: 'Reserve extra', unit: '% of fuel', dflt: '5' },
+    { key: 'low_dash_distance', label: 'Low-level dash distance (HI-LO-HI)', unit: 'nm', dflt: '50' },
+    { key: 'takeoff_weight', label: 'Take-off weight', unit: 'lb', dflt: 'from data files' },
+    { key: 'fuel_weight', label: 'Fuel weight', unit: 'lb', dflt: 'from data files' },
+    { key: 'cruise_speed', label: 'Cruise speed', unit: 'kt', dflt: 'from data files' },
+    { key: 'tsfc', label: 'TSFC', unit: '1/h', dflt: 'from data files' },
+    { key: 'l_over_d', label: 'L/D', unit: 'number', dflt: 'from data files' },
+    { key: 'combat_fuel_flow', label: 'Combat fuel flow', unit: 'lb/h', dflt: 'from data files' },
+    { key: 'loiter_fuel_flow', label: 'Loiter fuel flow', unit: 'lb/h', dflt: 'from data files' }];
   let bases = [], byLabel = new Map();
+  let options = { aircraft: [{ id: 'F-16A-15', name: 'F-16A-15' }], stores: [] };
   let base = null;            // {name, lat, lon}
   let places = [];            // [{name, lat, lon}]
 
   const labelOf = b => b.name + ' (' + b.service + ')';
-  const post = (spec, partial, focus) => parent.postMessage({ type: 'range-show', spec, partial: !!partial, focus: !!focus }, location.origin);
+  const post = msg => parent.postMessage(msg, location.origin);
+  const showMap = () => post({ type: 'range-show', spec: Object.assign({ places: places.slice(), rings: [] }, base ? { base } : {}), partial: true });
 
-  // a typed value -> a point, or a reason it is not one
+  // ---------------- a typed base or place -> a point, or a reason it is not one
   function resolve(value) {
     const v = String(value || '').trim();
     if (!v) return { empty: true };
@@ -86,7 +111,6 @@
     return { error: some.length ? 'Pick one from the list, for example ' + some.join(', ') + '.' : 'Not a base on the list, or coordinates such as 24.89, 66.94.' };
   }
   const where = p => Math.abs(p.lat).toFixed(4) + '°' + (p.lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(p.lon).toFixed(4) + '°' + (p.lon >= 0 ? 'E' : 'W');
-
   function showBase() {
     const m = $('basePicked');
     m.classList.remove('bad');
@@ -94,44 +118,115 @@
   }
   $('baseIn').addEventListener('change', () => {
     const r = resolve($('baseIn').value);
-    if (r.empty) { base = null; showBase(); return; }
+    if (r.empty) { base = null; showBase(); showMap(); return; }
     if (r.error) { base = null; $('basePicked').textContent = r.error; $('basePicked').classList.add('bad'); return; }
-    base = r.point; showBase(); update(true);
+    base = r.point; showBase(); showMap();
   });
 
-  // ---------------- rings
-  function addRing(km, label, unit) {
-    if ($('rings').children.length >= R.MAX_RINGS) return;
-    const row = el('div', 'ring-row');
-    const i = $('rings').children.length + 1;
-    row.innerHTML = '<div class="row"><div class="f small"><label>Range</label><input type="number" class="r-val" min="1" step="any" inputmode="decimal" placeholder="e.g. 600"></div>' +
-      '<div class="f unit"><label>Unit</label><select class="r-unit"><option value="km">km</option><option value="nm">NM</option></select></div>' +
-      '<div class="f"><label>Label (optional)</label><input class="r-label" maxlength="80" placeholder="e.g. JF-17, two missiles, no refuelling"></div>' +
-      '<button type="button" class="rm-x" title="Remove this ring" aria-label="Remove this ring">×</button></div>';
-    row.querySelector('.r-val').setAttribute('aria-label', 'Range of ring ' + i);
-    row.querySelector('.r-label').setAttribute('aria-label', 'Label of ring ' + i);
-    if (km != null) row.querySelector('.r-val').value = unit === 'nm' ? +(km / R.KM_PER_NM).toFixed(3) : +(+km).toFixed(3);
-    if (unit) row.querySelector('.r-unit').value = unit;
-    if (label) row.querySelector('.r-label').value = label;
-    row.querySelector('.rm-x').onclick = () => { row.remove(); if (!$('rings').children.length) addRing(); syncRingBtn(); };
-    $('rings').appendChild(row);
-    syncRingBtn();
+  // ---------------- profiles
+  RA.PROFILES.forEach((p, i) => {
+    const lab = el('label', 'check');
+    const cb = el('input'); cb.type = 'checkbox'; cb.value = p; cb.checked = i === 0; cb.className = 'p-check';
+    lab.append(cb, document.createTextNode(' ' + p));
+    $('profileChecks').appendChild(lab);
+  });
+  const profiles = () => [...document.querySelectorAll('.p-check')].filter(c => c.checked).map(c => c.value);
+
+  // ---------------- loads: up to 3, each a name and rows of store, count, dropped at target
+  const storeById = id => options.stores.find(s => s.id === id);
+  function autoName(stores) {                     // "Clean", "4 Mk-82", "2 tanks", "4 Mk-82 + 2 tanks"
+    const parts = stores.filter(s => s.count > 0).map(s => { const o = storeById(s.store_id) || {}; return s.count + ' ' + (s.count > 1 ? (o.plural || o.name || s.store_id) : (o.short || o.name || s.store_id)); });
+    return parts.length ? parts.join(' + ') : 'Clean';
   }
-  const syncRingBtn = () => { $('addRing').hidden = $('rings').children.length >= R.MAX_RINGS; };
-  $('addRing').onclick = () => addRing();
-  function readRings() {
+  function storeRow(box, st) {
+    const row = el('div', 'store-row');
+    const sel = el('select', 's-store'); sel.setAttribute('aria-label', 'Store');
+    options.stores.forEach(o => { const op = el('option', '', o.name); op.value = o.id; sel.appendChild(op); });
+    const count = el('input', 's-count'); count.type = 'number'; count.min = '1'; count.step = '1'; count.inputMode = 'numeric'; count.setAttribute('aria-label', 'How many'); count.value = '1';
+    const dropLab = el('label', 'check s-droplab'); const drop = el('input', 's-drop'); drop.type = 'checkbox';
+    dropLab.append(drop, document.createTextNode(' Dropped at target'));
+    const x = el('button', 'rm-x', '×'); x.type = 'button'; x.title = 'Remove this store'; x.setAttribute('aria-label', 'Remove this store');
+    x.onclick = () => { row.remove(); changed(); };
+    sel.onchange = () => { const o = storeById(sel.value); if (o) drop.checked = !!o.dropped; changed(); };
+    if (st) { sel.value = st.store_id; count.value = String(st.count); drop.checked = !!st.released_at_target; }
+    else { const o = storeById(sel.value); drop.checked = !!(o && o.dropped); }
+    row.append(sel, count, dropLab, x);
+    box.appendChild(row);
+  }
+  function addLoad(load) {
+    const box = $('loads');
+    if (box.children.length >= RA.MAX_LOADS) return;
+    const card = el('div', 'load-card');
+    const head = el('div', 'load-head');
+    const name = el('input', 'l-name'); name.maxLength = 40; name.setAttribute('aria-label', 'Load name');
+    const x = el('button', 'rm-x', '×'); x.type = 'button'; x.title = 'Remove this load'; x.setAttribute('aria-label', 'Remove this load');
+    x.onclick = () => { card.remove(); changed(); };
+    head.append(el('span', 'l-tag', 'Load'), name, x);
+    const rows = el('div', 'l-rows');
+    const add = el('button', 'linkbtn l-add', '+ Add a store'); add.type = 'button';
+    add.onclick = () => { if (!options.stores.length) return; storeRow(rows, null); changed(); };
+    card.append(head, rows, add);
+    box.appendChild(card);
+    if (load) { name.value = load.typed ? load.name : ''; (load.stores || []).forEach(s => storeRow(rows, s)); }
+    changed();
+  }
+  $('addLoad').onclick = () => addLoad(null);
+  // the loads as the form shows them; errors as {error}
+  function readLoads() {
     const out = [];
-    [...$('rings').children].forEach((row, i) => {
-      const raw = row.querySelector('.r-val').value.trim();
-      if (!raw) return;
-      const v = Number(raw), unit = row.querySelector('.r-unit').value;
-      if (!isFinite(v) || v <= 0) throw new Error('Ring ' + (i + 1) + ': the range must be a number more than 0');
-      const km = unit === 'nm' ? v * R.KM_PER_NM : v;
-      const label = row.querySelector('.r-label').value.trim() || (R.fmtNum(v) + (unit === 'nm' ? ' NM' : ' km') + ' ring');
-      out.push({ label, radius_km: km });
+    [...$('loads').children].forEach((card, i) => {
+      const stores = [...card.querySelectorAll('.store-row')].map(r => ({
+        store_id: r.querySelector('.s-store').value, count: Number(r.querySelector('.s-count').value),
+        released_at_target: r.querySelector('.s-drop').checked }));
+      const bad = stores.find(s => !Number.isInteger(s.count) || s.count < 1);
+      if (bad) throw new Error('Load ' + (i + 1) + ': each store needs a whole number, 1 or more.');
+      const typed = card.querySelector('.l-name').value.replace(/\s+/g, ' ').trim();
+      out.push({ name: typed || autoName(stores), typed: !!typed, stores });
     });
     return out;
   }
+  function changed() {
+    const cards = [...$('loads').children];
+    cards.forEach((c, i) => {
+      c.querySelector('.l-tag').textContent = 'Load ' + (i + 1);
+      c.querySelector('.rm-x').hidden = cards.length < 2;
+      let stores = [];
+      try { stores = [...c.querySelectorAll('.store-row')].map(r => ({ store_id: r.querySelector('.s-store').value, count: Number(r.querySelector('.s-count').value) })); } catch (e) {}
+      c.querySelector('.l-name').placeholder = autoName(stores);
+    });
+    $('addLoad').hidden = cards.length >= RA.MAX_LOADS;
+    variantsLine();
+    save();
+  }
+  $('loads').addEventListener('input', changed);
+  $('loads').addEventListener('change', changed);
+  $('profiles').addEventListener('change', changed);
+
+  // "2 variants: HI-HI-HI · Clean, HI-LO-HI · Clean", or what is wrong; Calculate is off while there are too many
+  function variantsLine() {
+    const line = $('variantsLine');
+    let loads = [];
+    try { loads = readLoads(); } catch (e) { line.textContent = e.message; line.className = 'vline bad'; return; }
+    const ps = profiles(), n = ps.length * loads.length;
+    line.className = 'vline';
+    $('calcBtn').disabled = false;
+    if (!ps.length) { line.textContent = 'Tick at least one mission profile.'; line.classList.add('bad'); $('calcBtn').disabled = true; return; }
+    if (n > RA.MAX_VARIANTS) { line.textContent = n + ' combinations. Up to 6 combinations; remove some.'; line.classList.add('bad'); $('calcBtn').disabled = true; return; }
+    const names = loads.map(l => l.name);
+    if (new Set(names).size !== names.length) { line.textContent = 'Two loads have the same name: give each load its own name.'; line.classList.add('bad'); $('calcBtn').disabled = true; return; }
+    line.textContent = n + (n === 1 ? ' variant: ' : ' variants: ') + RA.variantsOf(ps, loads, '').map(v => v.label).join(', ');
+  }
+
+  // ---------------- advanced
+  ADVANCED.forEach(a => {
+    const f = el('div', 'f');
+    const lab = el('label', '', a.label + ' (' + a.unit + ')'); lab.htmlFor = 'adv_' + a.key;
+    const inp = el('input', 'adv-in'); inp.id = 'adv_' + a.key; inp.type = 'number'; inp.step = 'any'; inp.inputMode = 'decimal'; inp.dataset.key = a.key;
+    inp.placeholder = a.dflt === 'from data files' ? 'From data files' : 'Default ' + a.dflt;
+    f.append(lab, inp); $('advGrid').appendChild(f);
+  });
+  $('advGrid').addEventListener('input', () => save());
+  const readAdvanced = () => { const o = {}; document.querySelectorAll('.adv-in').forEach(i => { if (i.value.trim() !== '') o[i.dataset.key] = Number(i.value); }); return o; };
 
   // ---------------- places
   function renderPlaces() {
@@ -139,7 +234,7 @@
     places.forEach((p, i) => {
       const c = el('span', 'pchip', p.name);
       const x = el('button', '', '×'); x.type = 'button'; x.title = 'Remove ' + p.name; x.setAttribute('aria-label', 'Remove ' + p.name);
-      x.onclick = () => { places.splice(i, 1); renderPlaces(); update(true); };
+      x.onclick = () => { places.splice(i, 1); renderPlaces(); showMap(); };
       c.appendChild(x); box.appendChild(c);
     });
     $('addPlace').disabled = places.length >= R.MAX_PLACES;
@@ -154,39 +249,38 @@
     const m = $('placeMsg'); m.classList.remove('bad');
     if (r.empty) return;
     if (r.error) { m.textContent = r.error; m.classList.add('bad'); return; }
-    if (addPlace(r.point)) { $('placeIn').value = ''; update(true); }
+    if (addPlace(r.point)) { $('placeIn').value = ''; showMap(); }
   };
   $('placeIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('addPlace').click(); } });
 
-  // ---------------- show on the map
-  function currentSpec() {
-    const spec = { rings: readRings(), places: places.slice() };
-    if (base) { spec.base = base; spec.title = 'Range map: ' + base.name; }
-    if ($('unc').value) spec.uncertainty_pct = Number($('unc').value);
-    return spec;
+  // ---------------- calculate
+  function save() {
+    let loads = [];
+    try { loads = readLoads(); } catch (e) { return; }
+    try { sessionStorage.setItem(FORM_KEY, JSON.stringify({ aircraft: $('aircraftIn').value, profiles: profiles(), loads, advanced: readAdvanced() })); } catch (e) {}
   }
-  // quiet: an automatic update after a change; shows the map as far as it goes and keeps the error line short
-  function update(quiet) {
+  $('aircraftIn').addEventListener('change', save);
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
     const err = $('formErr'); err.textContent = '';
-    let spec;
-    try { spec = currentSpec(); } catch (e) { err.textContent = e.message; return; }
-    const full = spec.base && spec.rings.length;
-    try { R.normalizeSpec(spec, { partial: !full }); }
-    catch (e) { err.textContent = e.message; return; }
-    if (!full) {
-      if (!quiet) err.textContent = !spec.base ? 'Choose a starting base (type it, or click a dot on the map).' : 'Enter a range for at least one ring.';
-      post(spec, true);
-      return;
-    }
-    post(spec, false, !quiet);
-  }
-  $('form').addEventListener('submit', e => { e.preventDefault(); update(false); });
-  $('unc').addEventListener('change', () => update(true));
-  $('rings').addEventListener('change', () => update(true));
+    let loads;
+    try { loads = readLoads(); } catch (x) { err.textContent = x.message; return; }
+    const ps = profiles();
+    if (!ps.length) { err.textContent = 'Tick at least one mission profile.'; return; }
+    const variants = RA.variantsOf(ps, loads, $('aircraftIn').value);
+    if (variants.length > RA.MAX_VARIANTS) { err.textContent = 'Up to 6 combinations; remove some.'; return; }
+    save();
+    post({ type: 'radius-calc', request: { variants }, advanced: readAdvanced() });
+  });
   $('clearBtn').onclick = () => {
-    base = null; places = []; $('baseIn').value = ''; $('placeIn').value = ''; $('unc').value = '';
-    $('rings').textContent = ''; addRing(); showBase(); renderPlaces(); $('formErr').textContent = ''; $('placeMsg').textContent = '';
-    post({ rings: [], places: [] }, true);
+    base = null; places = []; $('baseIn').value = ''; $('placeIn').value = '';
+    $('loads').textContent = ''; addLoad(null);
+    document.querySelectorAll('.p-check').forEach((c, i) => { c.checked = i === 0; });
+    document.querySelectorAll('.adv-in').forEach(i => { i.value = ''; });
+    showBase(); renderPlaces(); $('formErr').textContent = ''; $('placeMsg').textContent = '';
+    try { sessionStorage.removeItem(FORM_KEY); } catch (e) {}
+    changed();
+    post({ type: 'radius-clear' });
   };
 
   // a point picked on the map (relayed by the side panel)
@@ -195,30 +289,45 @@
     const p = e.data.point, b = bases.find(x => x.name === p.name);
     if (e.data.role === 'base') { base = { name: p.name, lat: p.lat, lon: p.lon }; $('baseIn').value = b ? labelOf(b) : p.lat + ', ' + p.lon; showBase(); }
     else addPlace({ name: p.name, lat: p.lat, lon: p.lon });
-    update(true);
+    showMap();
   });
 
-  // ---------------- start: the base list, then what was shown before (or a map opened from the chat)
+  // ---------------- start: the lists, then what was there before (or a map opened from the chat)
   function prefill() {
-    let spec = null;
+    $('aircraftIn').textContent = '';
+    options.aircraft.forEach(a => { const o = el('option', '', a.name); o.value = a.id; $('aircraftIn').appendChild(o); });
+    let spec = null, form = null;
     try { spec = JSON.parse(sessionStorage.getItem('rangeMap') || 'null'); } catch (e) {}
     try { spec = spec && R.normalizeSpec(spec, { partial: true }); } catch (e) { spec = null; }
+    try { form = JSON.parse(sessionStorage.getItem(FORM_KEY) || 'null'); } catch (e) {}
     if (spec && spec.base) {
       base = spec.base;
       const b = bases.find(x => x.name === base.name && Math.abs(x.lat - base.lat) < 1e-4);
       $('baseIn').value = b ? labelOf(b) : base.lat + ', ' + base.lon;
       showBase();
     }
-    (spec && spec.rings.length ? spec.rings : [null]).forEach(r => r ? addRing(r.radius_km, r.label) : addRing());
-    if (spec) { places = spec.places.slice(); renderPlaces(); if (spec.uncertainty_pct) $('unc').value = String(spec.uncertainty_pct); }
-    if (!spec) post({ rings: [], places: [] }, true);          // show the map straight away, so a base can be clicked
+    if (spec) { places = spec.places.slice(); renderPlaces(); }
+    if (form && typeof form === 'object') {
+      if (options.aircraft.some(a => a.id === form.aircraft)) $('aircraftIn').value = form.aircraft;
+      if (Array.isArray(form.profiles)) document.querySelectorAll('.p-check').forEach(c => { c.checked = form.profiles.includes(c.value); });
+      (Array.isArray(form.loads) && form.loads.length ? form.loads.slice(0, RA.MAX_LOADS) : [null]).forEach(l => addLoad(l));
+      if (form.advanced) document.querySelectorAll('.adv-in').forEach(i => { if (form.advanced[i.dataset.key] != null) i.value = String(form.advanced[i.dataset.key]); });
+      if (form.advanced && Object.keys(form.advanced).length) $('advanced').open = true;
+    } else addLoad(null);
+    changed();
+    if (!spec) showMap();                                       // show the map straight away, so a base can be clicked
   }
-  fetch('data/bases.json').then(r => r.json()).then(d => {
-    bases = d.bases || [];
-    const list = $('baseList');
-    bases.forEach(b => { const o = document.createElement('option'); o.value = labelOf(b); byLabel.set(o.value, b); list.appendChild(o); });
-  }).catch(() => { $('basePicked').textContent = 'The base list could not be loaded: type coordinates instead.'; })
-    .finally(prefill);
+  Promise.all([
+    fetch('data/bases.json').then(r => r.json()).then(d => {
+      bases = d.bases || [];
+      const list = $('baseList');
+      bases.forEach(b => { const o = document.createElement('option'); o.value = labelOf(b); byLabel.set(o.value, b); list.appendChild(o); });
+    }).catch(() => { $('basePicked').textContent = 'The base list could not be loaded: type coordinates instead.'; }),
+    fetch('data/radius_options.json').then(r => r.json()).then(d => {
+      if (d && Array.isArray(d.aircraft) && d.aircraft.length) options.aircraft = d.aircraft;
+      if (d && Array.isArray(d.stores)) options.stores = d.stores;
+    }).catch(() => {})
+  ]).finally(prefill);
 })();
 </script>
 </body></html>

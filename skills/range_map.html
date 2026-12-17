@@ -2,14 +2,36 @@
 <html lang="en" data-theme="light"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Range map</title>
+<title>Radius of action</title>
 <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
 <link rel="stylesheet" href="range_style.css">
 </head>
 <body class="rm">
-<div id="mapBox"><div id="map" role="application" aria-label="Range map. Click a base or anywhere on the map to measure distances."></div></div>
+<div id="mapBox"><div id="map" role="application" aria-label="Radius of action map. Click a base or anywhere on the map to measure distances."></div></div>
 <div id="below">
   <div id="msg" class="rm-msg" role="status"></div>
+  <section id="radius" hidden aria-label="Radius of action results">
+    <div id="raRemoved" class="ra-removed" hidden></div>
+    <div id="raSample" class="ra-sample" hidden><b>Sample result</b> from a test file: made-up numbers that do not change with your inputs.</div>
+    <div id="raCards" class="ra-cards" role="list"></div>
+    <div id="raError" class="ra-error" hidden><span>Couldn’t reach the tool.</span> <button type="button" id="raRetry">Try again</button></div>
+    <div id="raCharts" hidden>
+      <h3 class="rm-h">Mission profile <span class="ra-h-sub">where the aircraft flies</span></h3>
+      <div id="raProfile" class="ra-chart"></div>
+      <h3 class="rm-h">Fuel use <span class="ra-h-sub">where the fuel goes</span></h3>
+      <div id="raFuel" class="ra-chart"></div>
+    </div>
+    <div id="raLeftOut" class="ra-leftout" hidden></div>
+    <details id="raWork" class="ra-work" hidden>
+      <summary>Show working <span id="raWorkFor"></span></summary>
+      <div class="ra-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="inputs" aria-selected="true">Inputs</button>
+        <button type="button" role="tab" data-tab="steps" aria-selected="false">Calculation</button>
+        <button type="button" role="tab" data-tab="assumptions" aria-selected="false">Assumptions</button>
+      </div>
+      <div id="raTabBody" class="ra-tabbody" role="tabpanel"></div>
+    </details>
+  </section>
   <div id="results"></div>
   <div class="rm-actions" id="actions" hidden>
     <button type="button" id="dlGeo">Download GeoJSON</button>
@@ -19,20 +41,25 @@
     On this flat map, rings look slightly stretched towards the north: that is correct, not a mistake.
     Borders: Natural Earth, India's official view (simplified). Bases: public sources (Wikipedia, OurAirports, CSIS); positions are approximate.</p>
 </div>
+<div id="raTip" class="ra-tip" role="tooltip" hidden></div>
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="../vendor/geographiclib-geodesic-2.2.0.min.js"></script>
 <script src="range_core.js"></script>
+<script src="radius_core.js"></script>
 <script>
 (function () {
   'use strict';
-  const R = window.FaujiRange;
-  const KEY = 'rangeMap';
+  const R = window.FaujiRange, RA = window.FaujiRadius;
+  const KEY = 'rangeMap', RES_KEY = 'radiusResults';
   const RING_STYLE = [
     { color: '#a32d2d', dashArray: null }, { color: '#185fa5', dashArray: '9 6' }, { color: '#6a4ce2', dashArray: '2 6' },
-    { color: '#0f6e56', dashArray: '14 5 3 5' }, { color: '#854f0b', dashArray: '5 5' }];
+    { color: '#0f6e56', dashArray: '14 5 3 5' }, { color: '#854f0b', dashArray: '5 5' }, { color: '#4a4f57', dashArray: '12 4 2 4' }];
   const SIDE = { India: { color: '#185fa5', label: 'Indian' }, Pakistan: { color: '#3b6d11', label: 'Pakistani' }, China: { color: '#993c1d', label: 'Chinese' } };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const mode = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  // a ring of a radius-of-action variant wears that variant's colour and dash; other rings keep the map's own styles
+  const ringStyle = (r, i) => r.slot != null ? { color: RA.COLORS[mode()][r.slot], dashArray: RA.DASH[r.slot] || null } : RING_STYLE[i % RING_STYLE.length];
 
   const map = L.map('map', { zoomSnap: 0.25, minZoom: 3, maxZoom: 12, worldCopyJump: false, attributionControl: true }).setView([24, 78], 4.5);
   map.attributionControl.setPrefix(false).addAttribution('Borders: Natural Earth (India view)');
@@ -87,22 +114,26 @@
   let legendCtl = null;
   function setMsg(text, isErr) { const m = $('msg'); m.textContent = text || ''; m.classList.toggle('err', !!isErr); }
   function read() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function readResults() { try { const r = JSON.parse(sessionStorage.getItem(RES_KEY) || 'null'); return r && r.v === 1 ? r : null; } catch (e) { return null; } }
+  const PICK_LINE = 'Pick a base, aircraft, profiles and loads, then Calculate.';
 
   function draw() {
-    const raw = read();
+    const raw = read(), res = readResults();
     layers.rings.clearLayers(); layers.routes.clearLayers(); layers.marks.clearLayers();
     if (legendCtl) { legendCtl.remove(); legendCtl = null; }
     $('results').textContent = ''; $('actions').hidden = true; setMsg('');
     spec = null;
-    if (!raw) { setMsg('Click a base (a dot) or anywhere on the map to choose the starting point.'); return; }
+    drawRadius(res);
+    const noBaseLine = res && res.state !== 'idle' ? 'Pick a base to draw the rings: type it in Inputs, or click a base (a dot) or any point on the map.' : PICK_LINE;
+    if (!raw) { setMsg(noBaseLine); return; }
     try { spec = R.normalizeSpec(raw, { partial: true }); }
     catch (e) { setMsg(e.message, true); return; }
-    if (!spec.base) { setMsg('Click a base (a dot) or anywhere on the map to choose the starting point.'); return; }
+    if (!spec.base) { setMsg(noBaseLine); return; }
 
     const b = spec.base;
     const ringBounds = [];
     spec.rings.forEach((r, i) => {
-      const st = RING_STYLE[i % RING_STYLE.length];
+      const st = ringStyle(r, i);
       const pts = R.ringPoints(b.lat, b.lon, r.radius_km);
       const poly = L.polygon(pts, { color: st.color, weight: 2.2, dashArray: st.dashArray, fillColor: st.color, fillOpacity: 0.05, interactive: false });
       layers.rings.addLayer(poly);
@@ -125,7 +156,7 @@
       legendCtl.onAdd = () => {
         const box = el('div', 'rm-legend');
         spec.rings.forEach((r, i) => {
-          const st = RING_STYLE[i % RING_STYLE.length];
+          const st = ringStyle(r, i);
           const row = el('div', 'rm-leg-row');
           const sw = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sw.setAttribute('width', '26'); sw.setAttribute('height', '8');
           const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -153,25 +184,29 @@
       if (ringBounds.length || spec.places.length) { lastBounds = bounds; map.fitBounds(bounds, { padding: [24, 24] }); }
       else { lastBounds = null; map.setView([b.lat, b.lon], Math.max(map.getZoom(), 5)); }
     }
-    renderResults();
+    renderResults(res);
   }
 
-  function renderResults() {
+  function renderResults(res) {
     const box = $('results');
-    if (!spec.rings.length) { setMsg('Starting point: ' + spec.base.name + '. Enter a range in Inputs to draw a ring.'); return; }
+    if (!spec.rings.length) {
+      if (!res || res.state === 'idle') setMsg('Starting point: ' + spec.base.name + '. ' + PICK_LINE);
+      else if (res.state === 'done') setMsg('Starting point: ' + spec.base.name + '. No ring: no variant has a radius to draw.');
+      return;
+    }
     $('actions').hidden = false;
     if (!spec.places.length) {
       setMsg('Add places in Inputs, or click a base or any point on the map, to check whether they are in range.');
       return;
     }
     const h = el('h3', 'rm-h', 'Is it in range?'); box.appendChild(h);
-    spec.places.forEach((p, j) => {
+    spec.places.forEach(p => {
       const card = el('div', 'rm-place-card');
       const d = R.distance(spec.base.lat, spec.base.lon, p.lat, p.lon);
       const head = el('div', 'rm-pc-head');
       head.append(el('b', '', p.name), el('span', 'rm-pc-dist', R.fmtKm(d.km) + ' (' + R.fmtNum(d.nm) + ' NM)' + (d.bearing == null ? '' : ', bearing ' + Math.round(d.bearing) + '°')));
       card.appendChild(head);
-      spec.rings.forEach((r, i) => {
+      spec.rings.forEach(r => {
         const it = R.reach(spec.base, r.radius_km, [p], spec.uncertainty_pct)[0];
         const line = el('div', 'rm-pc-line ' + (it.inside ? 'in' : 'out') + (it.near_edge ? ' edge' : ''));
         const mark = el('span', 'rm-pc-mark', it.inside ? '✓' : '✗');
@@ -181,6 +216,143 @@
       });
       box.appendChild(card);
     });
+  }
+
+  // ---------------------------------------------------------------- radius of action: cards, charts, working
+  let tab = 'inputs';
+  function saveSelected(res, i) { res.selected = i; try { sessionStorage.setItem(RES_KEY, JSON.stringify(res)); } catch (e) {} }
+  function drawRadius(res) {
+    const sec = $('radius');
+    document.body.classList.toggle('has-radius', !!res && res.state !== 'idle');
+    if (!res || res.state === 'idle') { sec.hidden = true; $('raCards').textContent = ''; $('raProfile').textContent = ''; $('raFuel').textContent = ''; return; }
+    sec.hidden = false;
+    const variants = (res.variants || []).map(v => ({ label: v.label, result: RA.checkResult(v.result), slot: v.slot }));
+    variants.forEach((v, i) => { if (v.slot == null) v.slot = i; });
+    const removed = res.source === 'chat' ? RA.removedLine(res.removed) : '';
+    $('raRemoved').hidden = !removed; $('raRemoved').textContent = removed;
+    $('raSample').hidden = !res.sample || res.state !== 'done';
+    const cards = $('raCards'); cards.textContent = '';
+    $('raError').hidden = res.state !== 'error';
+    $('raCharts').hidden = true; $('raWork').hidden = true; $('raLeftOut').hidden = true;
+    if (res.state === 'error') { cards.hidden = true; return; }
+    cards.hidden = false;
+    if (res.state === 'calculating') {
+      (res.labels && res.labels.length ? res.labels : ['Radius of action']).forEach((label, i) => {
+        const c = el('div', 'ra-card calc'); c.setAttribute('role', 'listitem');
+        c.style.setProperty('--vc', RA.COLORS[mode()][i % 6]);
+        const head = el('div', 'ra-c-head'); head.append(el('span', 'ra-swatch'), el('span', 'ra-c-title', label));
+        const sp = el('div', 'ra-c-big ra-calc'); sp.append(el('span', 'ra-spin'), document.createTextNode('Calculating…'));
+        c.append(head, sp); cards.appendChild(c);
+      });
+      cards.classList.toggle('one', (res.labels || []).length <= 1);
+      return;
+    }
+    cards.classList.toggle('one', variants.length === 1);
+    const workable = variants.map(v => (v.result.status === 'ok' || v.result.status === 'zero_radius') && !!(v.result.steps.length || v.result.inputs.length || v.result.assumptions.length));
+    let sel = Number.isInteger(res.selected) && workable[res.selected] ? res.selected : workable.indexOf(true);
+    variants.forEach((v, i) => {
+      const info = RA.card(v);
+      const c = el('div', 'ra-card ' + info.kind + (i === sel ? ' sel' : '')); c.setAttribute('role', 'listitem');
+      c.style.setProperty('--vc', RA.COLORS[mode()][v.slot % 6]);
+      const head = el('div', 'ra-c-head'); head.append(el('span', 'ra-swatch'), el('span', 'ra-c-title', v.label));
+      const big = el('div', 'ra-c-big', info.big);
+      if (info.small) big.appendChild(el('span', 'ra-c-small', ' (' + info.small + ')'));
+      c.append(head, big);
+      info.lines.forEach(t => c.appendChild(el('div', 'ra-c-line', t)));
+      if (info.badges.length) {
+        const bd = el('div', 'ra-badges');
+        info.badges.forEach(b => { const x = el('span', 'ra-badge ' + b.kind, b.text); x.title = b.title; bd.appendChild(x); });
+        c.appendChild(bd);
+      }
+      if (workable[i]) {
+        c.tabIndex = 0; c.classList.add('pick'); c.setAttribute('aria-pressed', String(i === sel));
+        c.title = 'Show the working for ' + v.label;
+        const pick = () => { saveSelected(res, i); drawRadius(res); };
+        c.onclick = pick;
+        c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+      }
+      cards.appendChild(c);
+    });
+    drawCharts(variants);
+    if (sel >= 0) drawWork(variants[sel]);
+  }
+  function drawCharts(variants) {
+    const shown = variants.filter(RA.charted);
+    const left = variants.filter(v => !RA.charted(v));
+    $('raCharts').hidden = !shown.length;
+    const lo = $('raLeftOut');
+    const why = v => (v.result.status === 'ok' || v.result.status === 'zero_radius') ? 'no working sent' : RA.card(v).big.toLowerCase();
+    lo.hidden = !left.length;
+    lo.textContent = left.length ? 'Not in the charts: ' + left.map(v => v.label + ' (' + why(v) + ')').join(', ') + '.' : '';
+    if (!shown.length) return;
+    const width = Math.max(300, $('radius').clientWidth || 600), m = mode();
+    [['raProfile', RA.profileSvg], ['raFuel', RA.fuelSvg]].forEach(([id, fn]) => {
+      const box = $(id); box.textContent = '';
+      const got = fn(shown, { doc: document, mode: m, width, interactive: true });
+      got.svg.setAttribute('role', 'img');
+      got.svg.setAttribute('aria-label', id === 'raProfile' ? 'Mission profile of ' + shown.map(v => v.label).join(', ') : 'Fuel use of ' + shown.map(v => v.label).join(', '));
+      box.appendChild(got.svg);
+      got.tips.forEach(t => hookTip(t.el, t.text));
+    });
+  }
+  function drawWork(v) {
+    const w = $('raWork');
+    w.hidden = false;
+    $('raWorkFor').textContent = '· ' + v.label;
+    document.querySelectorAll('.ra-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+    const body = $('raTabBody'); body.textContent = '';
+    const r = v.result;
+    if (tab === 'inputs') {
+      if (!r.inputs.length) body.appendChild(el('p', 'ra-empty', 'The tool listed no inputs for this variant.'));
+      else {
+        const t = el('table', 'ra-inputs'), hr = el('tr');
+        ['Input', 'Value', 'Source'].forEach(h => hr.appendChild(el('th', '', h)));
+        const th = el('thead'); th.appendChild(hr); t.appendChild(th);
+        const tb = el('tbody');
+        r.inputs.forEach(p => {
+          const tr = el('tr'), unv = r.unverified.includes(p.key);
+          const n = el('td', '', RA.inputName(p.key));
+          if (unv) { tr.className = 'unv'; n.appendChild(el('span', 'ra-unv', ' ⚠ not yet checked')); }
+          const kind = RA.sourceKind(p.source), src = el('td');
+          if (p.source) { const chip = el('span', 'ra-src ' + kind, p.source); chip.title = RA.SOURCE_KIND_NAME[kind]; src.appendChild(chip); }
+          tr.append(n, el('td', 'num', RA.valueText(p.value, p.unit)), src);
+          tb.appendChild(tr);
+        });
+        t.appendChild(tb); body.appendChild(t);
+        const key = el('div', 'ra-srckey');
+        ['user', 'draft', 'checked'].forEach(k => { key.append(el('span', 'ra-src ' + k, RA.SOURCE_KIND_NAME[k])); });
+        body.appendChild(key);
+      }
+      if (r.unused.length) body.appendChild(el('p', 'ra-unused', 'Given but not used: ' + r.unused.map(RA.givenText).join(', ') + '.'));
+    } else if (tab === 'steps') {
+      if (!r.steps.length) body.appendChild(el('p', 'ra-empty', 'The tool sent no steps for this variant.'));
+      const ol = el('ol', 'ra-steps');
+      r.steps.forEach(s => { const li = el('li', RA.boldStep(s) ? 'b' : '', s); ol.appendChild(li); });
+      body.appendChild(ol);
+    } else {
+      if (!r.assumptions.length) body.appendChild(el('p', 'ra-empty', 'The tool listed no assumptions for this variant.'));
+      const ul = el('ul', 'ra-assume');
+      r.assumptions.forEach(s => ul.appendChild(el('li', '', s)));
+      body.appendChild(ul);
+    }
+  }
+  document.querySelectorAll('.ra-tabs [data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; const res = readResults(); if (res) drawRadius(res); });
+  $('raRetry').onclick = () => parent.postMessage({ type: 'radius-retry' }, location.origin);
+
+  // hover (and keyboard focus) tooltips for the charts
+  const tipBox = $('raTip');
+  function showTip(text, x, y) {
+    tipBox.textContent = text; tipBox.hidden = false;
+    const w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+    tipBox.style.left = Math.max(6, Math.min(x + 12, window.innerWidth - w - 6)) + 'px';
+    tipBox.style.top = Math.max(6, (y - h - 12 < 6 ? y + 16 : y - h - 12)) + 'px';
+  }
+  function hookTip(node, text) {
+    node.querySelectorAll('title').forEach(t => t.remove());              // the custom tooltip replaces the plain one
+    node.addEventListener('pointermove', e => showTip(text, e.clientX, e.clientY));
+    node.addEventListener('pointerleave', () => { tipBox.hidden = true; });
+    node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); showTip(text, b.left + b.width / 2, b.top); });
+    node.addEventListener('blur', () => { tipBox.hidden = true; });
   }
 
   // ---------------------------------------------------------------- clicking the map
@@ -215,7 +387,7 @@
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const fileName = () => ('range-map-' + (spec && spec.base ? spec.base.name : 'map')).replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase();
+  const fileName = () => ('radius-of-action-' + (spec && spec.base ? spec.base.name : 'map')).replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase();
   $('dlGeo').onclick = () => { if (spec && spec.base && spec.rings.length) save(JSON.stringify(R.toGeoJSON(spec), null, 1), fileName() + '.geojson', 'application/geo+json'); };
   $('dlKml').onclick = () => { if (spec && spec.base && spec.rings.length) save(R.toKML(spec), fileName() + '.kml', 'application/vnd.google-earth.kml+xml'); };
 
@@ -223,8 +395,19 @@
     if (e.source !== parent || !e.data) return;
     if (e.data.type === 'range-update') draw();
   });
+  // the page's width or theme changed (the chat page sends "resize" after a theme change): redraw the charts and map
+  let resizeTimer = null, lastLayout = '';
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      map.invalidateSize();
+      const key = mode() + ':' + ($('radius').clientWidth || 0);
+      if (key !== lastLayout) { lastLayout = key; const res = readResults(); if (res && res.state === 'done') draw(); }
+    }, 120);
+  });
   window.FaujiRangeMapReady = true;
   draw();
+  setTimeout(() => map.invalidateSize(), 50);
 })();
 </script>
 </body></html>
