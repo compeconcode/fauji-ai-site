@@ -2762,7 +2762,8 @@ async function streamAssistantReply() {
 }
 
 // A file the page turned into text was uploaded as "name.xlsx.txt": show it under its own name again
-function srcName(s) { const n = s.doc_id || '(unknown document)'; return s.uploaded ? n.replace(/(\.[a-z0-9]+)\.txt$/i, '$1') : n; }
+// an attached file's text copy is "name.yaml.txt" on the server, also inside its label ("Uploaded: name.yaml.txt (complete document)")
+function srcName(s) { const n = s.doc_id || '(unknown document)'; return s.uploaded ? n.replace(/(\.[a-z0-9]+)\.txt(?=\s*(?:\(|$))/i, '$1') : n; }
 
 // Sources: chips under the answer; a chip opens the excerpt in the right panel (text is set with textContent, never as HTML).
 // Notes from the server come first. Sources from the new search (they have a "short" name) get the panel of the
