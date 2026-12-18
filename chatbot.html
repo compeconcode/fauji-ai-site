@@ -619,6 +619,9 @@ html.dark .hljs-title, html.dark .hljs-section, html.dark .hljs-name { color: #8
 .pv-go { flex: none; width: 34px; height: 34px; border: none; border-radius: 10px; background: var(--green); color: #fff; display: inline-flex;
          align-items: center; justify-content: center; cursor: pointer; }
 .pv-go:disabled { opacity: .4; cursor: default; }
+.pv-attach { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted);
+             display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pv-attach:hover { background: var(--surface-2); color: var(--text); }
 .pv-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .pv-formtitle { margin: 4px 0 16px; font-family: var(--serif); font-weight: 400; font-size: 28px; }
 .pv-form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
@@ -922,7 +925,9 @@ const LOCAL = !MOCK && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostna
 
 // Markdown from the model (or from a file) is turned into HTML and cleaned (DOMPurify) before it is shown, so a
 // <script> or onerror=... that ends up in an answer cannot run in the page.
-function mdToSafeHtml(text) { return DOMPurify.sanitize(marked.parse(text || ''), { USE_PROFILES: { html: true } }); }
+function mdToSafeHtml(text, opts) { return DOMPurify.sanitize(marked.parse(text || '', opts || {}), { USE_PROFILES: { html: true } }); }
+// Answers: a single line break stays a line break, so a bold heading on its own line does not run into the next sentence
+const ANSWER_MD = { breaks: true };
 
 // A code block can carry a file name after its language (```python fuel_calc.py). The name goes on the <code> as
 // data-file, and Download, the viewer and the Files page use it. Only plain names with an extension are taken
@@ -1256,15 +1261,16 @@ function sidebarChats() {
   visitChats.forEach(v => { if (!onServer(v.chat_id)) list.push(v); });
   return list.sort((a, b) => timeOf(b) - timeOf(a));
 }
-// "Not saved": a chat with an attached file, or one the server did not keep
+// "Not saved": after its answer, the server's list does not have the chat (today: a chat with an attached file).
+// It follows the server, so a chat with a file shows as saved as soon as the server keeps such chats.
 function isUnsaved(id) {
   const v = visitChats.get(id);
-  return fileChats.has(id) || (!!v && !v.pending && historyState === 'ok' && !onServer(id));
+  return !!v && !v.pending && !v.awaitingList && historyState === 'ok' && !onServer(id);
 }
-// This visit's own copy is used when the server does not have the chat (or not all of it), or cannot be reached
+// This visit's own copy is used when the server does not have the chat, or cannot be reached
 function useVisitCopy(id) {
   const v = visitChats.get(id);
-  return !!v && !v.pending && (fileChats.has(id) || !onServer(id) || historyState !== 'ok');
+  return !!v && !v.pending && (!onServer(id) || historyState !== 'ok');
 }
 
 async function loadHistory(quiet) {
@@ -1301,10 +1307,13 @@ async function afterAnswer() {
   if (fileChats.has(id) || historyState !== 'ok' || !known) {  // the server does not keep it (or can't be asked): keep it for this visit
     const c = v || { chat_id: id, title: (known && known.title) || titleOf(messages), created_at: now, project_id: (known && known.project_id) || null };
     delete c.pending; c.updated_at = now; c.messages = copyMsgs(messages);
+    if (isNew && historyState === 'ok') c.awaitingList = true;   // "Not saved" only once the server's list has been read again
     visitChats.set(id, c);
   } else visitChats.delete(id);
   renderChatList(); renderTitle(); renderSaveNote();
   if (isNew && historyState !== 'off') await loadHistory(true);   // a new chat's first answer: the server's list, with its title
+  const kept = visitChats.get(id);
+  if (kept && kept.awaitingList) { delete kept.awaitingList; renderChatList(); renderSaveNote(); }
 }
 // A vote changes a chat this visit keeps a copy of
 function syncVisitCopy() { const v = visitChats.get(chatId); if (v && !v.pending) v.messages = copyMsgs(messages); }
@@ -1313,6 +1322,7 @@ function moveChatId(oldId, newId) {
   const v = visitChats.get(oldId);
   if (v) { visitChats.delete(oldId); v.chat_id = newId; visitChats.set(newId, v); }
   if (fileChats.delete(oldId)) fileChats.add(newId);
+  if (chatDocs.has(oldId)) { chatDocs.set(newId, chatDocs.get(oldId)); chatDocs.delete(oldId); }
   if (chatAttach[oldId]) { chatAttach[newId] = chatAttach[oldId]; delete chatAttach[oldId]; storeAttach(); }
   if (chatId === oldId) chatId = newId;
 }
@@ -1352,8 +1362,22 @@ function skillNote() {
 }
 
 // Switch the screen to another chat (or to a new, empty one)
+// Attached files belong to the chat they were attached in (this visit only): a new chat starts with none, and going
+// back to a chat brings its files back. Files attached to a chat with no question yet are dropped when you leave it.
+const chatDocs = new Map();
+function switchDocs(id, forget) {
+  if (docs.length && messages.length && !forget) chatDocs.set(chatId, docs); else chatDocs.delete(chatId);
+  docs = chatDocs.get(id) || [];
+  chatDocs.delete(id);
+  renderChips();
+}
+function dropDoc(entry) {                // a file that failed or was removed: out of every chat's list
+  docs = docs.filter(x => x !== entry);
+  chatDocs.forEach((list, id) => chatDocs.set(id, list.filter(x => x !== entry)));
+}
 function showChat(id, msgs, forgetOld) {
   if (!forgetOld) rememberAttachments();
+  if (id !== chatId) switchDocs(id, forgetOld);
   openToken++; openingId = null;
   if (draftProject && draftProject.chat !== id) draftProject = null;
   chatId = id; messages = msgs;
@@ -1800,7 +1824,17 @@ function renderOneProject() {
   ta.oninput = () => { pv.ask = ta.value; grow(); };
   ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask.requestSubmit(); } };
   ask.onsubmit = (e) => { e.preventDefault(); if (ta.value.trim()) startProjectChat(p.project_id, ta.value); };
-  ask.append(ta, go);
+  // attach: the chat starts in this project with the files attached, and the question (if any) waits in the box
+  const att = el('button', 'pv-attach'); att.id = 'pvAttach'; att.type = 'button'; att.innerHTML = ICON.clip;
+  att.title = document.getElementById('attachBtn').title; att.setAttribute('aria-label', 'Attach files');
+  const pick = el('input'); pick.id = 'pvFileInput'; pick.type = 'file'; pick.multiple = true; pick.hidden = true;
+  att.onclick = () => pick.click();
+  pick.onchange = async () => {
+    const files = Array.from(pick.files || []); pick.value = '';
+    if (!files.length || !startProjectChat(p.project_id, ta.value, true)) return;
+    for (const f of files) await uploadFile(f);
+  };
+  ask.append(att, ta, go, pick);
   pvInner.appendChild(ask);
   setTimeout(grow, 0);
   const lab = el('div', 'pv-label'); lab.id = 'pvChatsLabel'; pvInner.appendChild(lab);
@@ -1944,9 +1978,9 @@ document.getElementById('pvDelete').onclick = (e) => {
 };
 
 // A new chat started on a project's page: it belongs to the project from its first question
-function startProjectChat(pid, text) {
-  if (currentController) { pvSay('Wait for the answer to finish (or press Stop), then start a new chat.', true); return; }
-  if (openingId) { pvSay('A chat is opening: try again in a moment.', true); return; }
+function startProjectChat(pid, text, fillOnly) {   // fillOnly: put the question in the box without sending it
+  if (currentController) { pvSay('Wait for the answer to finish (or press Stop), then start a new chat.', true); return false; }
+  if (openingId) { pvSay('A chat is opening: try again in a moment.', true); return false; }
   const id = newChatId();
   draftProject = { chat: id, project: pid };
   pv.ask = '';
@@ -1954,7 +1988,8 @@ function startProjectChat(pid, text) {
   showChat(id, []);
   closeSidebarOnPhone();
   promptInput.value = text || ''; syncInput();
-  if (promptInput.value.trim()) sendMessage(); else promptInput.focus();
+  if (!fillOnly && promptInput.value.trim()) sendMessage(); else promptInput.focus();
+  return true;
 }
 
 // Move a saved chat into a project, or out of it (project_id null)
@@ -2029,12 +2064,13 @@ document.getElementById('newChatBtn').onclick = newChat;
 document.getElementById('infoBtn').onclick = () => { const a = document.getElementById('about'); a.hidden = !a.hidden; };
 document.querySelectorAll('.ex').forEach(b => b.onclick = () => { promptInput.value = b.dataset.q; syncInput(); sendMessage(); });
 
-// The line under the attached files: the server does not keep chats with an attached file
+// The line under the attached files: only when the server did not keep this chat (today: a chat with an attached file)
 function renderSaveNote() {
   const n = document.getElementById('saveNote');
-  n.textContent = fileChats.has(chatId)
-    ? "This chat isn't saved in your history because it has an attached file. It stays in the sidebar until you reload or close the page."
-    : docs.some(d => !d.viewOnly) ? "This chat won't be saved in your history because it has an attached file." : '';
+  n.textContent = isUnsaved(chatId)
+    ? (fileChats.has(chatId) ? "This chat isn't saved in your history because it has an attached file." : "This chat isn't saved in your history.") +
+      ' It stays in the sidebar until you reload or close the page.'
+    : '';
   n.hidden = !n.textContent;
 }
 
@@ -2120,16 +2156,17 @@ function appendAssistantBubble(content, index, turnId, truncated, vote, sources,
 
   const responseDiv = document.createElement('div');
   responseDiv.className = 'response';
-  responseDiv.innerHTML = mdToSafeHtml(content);
+  responseDiv.innerHTML = mdToSafeHtml(content, ANSWER_MD);
   enhanceAnswer(responseDiv, index);
   const cites = answerCitations(content, sources, m && m.citations);   // new search only: citations become links
   if (cites) linkCitations(responseDiv, content, cites, sources, index);
   div.appendChild(responseDiv);
 
-  if (truncated) {
+  if (truncated || (m && m.stopped)) {
     const note = document.createElement('div');
     note.className = 'truncated-note';
-    note.textContent = 'This answer stopped before the end (it was stopped, or it was too long).';
+    note.textContent = m && m.stopped ? 'You stopped this answer before the end.'
+                                      : 'This answer stopped before the end (it was stopped, or it was too long).';
     div.appendChild(note);
   }
 
@@ -2618,7 +2655,7 @@ async function streamAssistantReply() {
   const lastQ = messages[placeholderIndex - 1];
   messages[placeholderIndex].skill = planText ? 'patrol_planning' : (aircraftIds ? 'aircraft'
     : (lastQ && /```fauji-map/.test(lastQ.content || '') ? 'range_map' : null));
-  if (docIds.length) fileChats.add(chatId);                 // the server does not keep chats with an attached file
+  if (docIds.length) fileChats.add(chatId);                 // a chat with an attached file (today the server does not keep these)
   if (!chatEntry(chatId)) {                                  // a new chat shows in the sidebar at once
     const now = new Date().toISOString();
     visitChats.set(chatId, { chat_id: chatId, title: titleOf(messages), created_at: now, updated_at: now, messages: [], pending: true,
@@ -2650,7 +2687,7 @@ async function streamAssistantReply() {
     if (!resp.ok) {
       let detail = resp.statusText;
       try { detail = (await resp.json()).detail || detail; } catch (e) {}
-      if (resp.status === 410) { docs = []; renderChips(); }
+      if (resp.status === 410) { docs = []; chatDocs.clear(); renderChips(); }
       dropFailedTurn(placeholderIndex, "Error: " + detail);
       return;
     }
@@ -2687,7 +2724,7 @@ async function streamAssistantReply() {
           accumulated += item.chunk;
           messages[placeholderIndex].content = accumulated;
           if (/```fauji-map/.test(accumulated)) messages[placeholderIndex].skill = messages[placeholderIndex].skill || 'range_map';
-          if (responseDiv) responseDiv.innerHTML = mdToSafeHtml(hideMapJson(accumulated));
+          if (responseDiv) responseDiv.innerHTML = mdToSafeHtml(hideMapJson(accumulated), ANSWER_MD);
           if (chatWindow.scrollHeight - chatWindow.scrollTop - chatWindow.clientHeight < 120) chatWindow.scrollTop = chatWindow.scrollHeight;
         }
         if (item.done) messages[placeholderIndex].truncated = !!item.truncated;
@@ -2702,6 +2739,7 @@ async function streamAssistantReply() {
     afterAnswer();
   } catch (err) {
     if (err.name === 'AbortError' && messages[placeholderIndex] && messages[placeholderIndex].content) {
+      messages[placeholderIndex].stopped = true;            // the answer shows that it was stopped
       status.textContent = "Stopped. The GPU server may still be finishing this reply in the background.";
       renderKeepingScroll();
       afterAnswer();
@@ -2931,7 +2969,22 @@ function drawSourcesNow(i) {            // while the answer is still being writt
 // matches, and a passage with no printed page number is matched by its page in the PDF file.
 function answerCitations(content, sources, given) {
   if (!isV2Sources(sources)) return null;
-  return Array.isArray(given) ? given : findCitations(content || '', sources);
+  const found = findCitations(content || '', sources);
+  if (!Array.isArray(given)) return found;
+  // The server's list first. It can miss some (for example "[wiki_..., p. web]"): those found in the text are added,
+  // so a live answer links the same citations as the same answer reopened from history.
+  // Where each listed citation sits in the text: the occurrence of its text nearest to its "start" (the server counts
+  // characters another way when there is an emoji). A citation found inside a listed one is not added again.
+  const text = content || '', spans = [];
+  given.forEach(c => {
+    if (!c || typeof c.text !== 'string' || !c.text) return;
+    let at = -1, gap = Infinity;
+    for (let i = text.indexOf(c.text); i !== -1; i = text.indexOf(c.text, i + 1)) {
+      const d = Math.abs(i - (Number(c.start) || 0)); if (d < gap) { gap = d; at = i; }
+    }
+    if (at >= 0) spans.push([at, at + c.text.length]);
+  });
+  return given.concat(found.filter(f => !spans.some(([a, b]) => f.start < b && f.end > a)));
 }
 function inRanges(r, i) { return r.some(([a, b]) => i >= a && i < b); }
 function codeRanges(t) {                 // fenced code blocks and `inline code`: citations there are not linked
@@ -3088,7 +3141,7 @@ function renderChips() {
     t.textContent = d.name;
     const sub = document.createElement('span'); sub.className = 'sub';
     if (d.viewOnly) sub.textContent = kind === 'image' ? "view only: the AI can't read images" : 'view only: not sent to the AI';
-    else sub.textContent = (d.converted ? 'read as text · ' : '') + (d.pages ? `${d.pages} pages · ` : '') +
+    else sub.textContent = (d.converted ? 'read as text · ' : '') + (d.pages ? `${d.pages} page${d.pages === 1 ? '' : 's'} · ` : '') +
                            (d.mode === 'whole' ? 'used whole' : 'searched for each question');
     t.appendChild(sub);
     const x = document.createElement('button'); x.className = 'x chip'; x.style.cssText = 'border:none;background:none;padding:0 2px;margin-left:2px';
@@ -3137,13 +3190,13 @@ async function uploadFile(file, opts = {}) {      // opts.libId: the file alread
       body = new Blob([text], { type: 'text/plain' });
       uploadName = file.name + '.txt';
     } catch (err) {
-      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      dropDoc(entry); renderChips(); forgetUnsaved(entry);
       notice(`${file.name}: could not be read (${err.message || err}).`);
       status.textContent = "";
       return;
     }
     if (body.size > MAX_FILE_MB * 1024 * 1024) {
-      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      dropDoc(entry); renderChips(); forgetUnsaved(entry);
       notice(`${file.name}: the text is larger than ${MAX_FILE_MB} MB.`); status.textContent = ""; return;
     }
   }
@@ -3157,17 +3210,17 @@ async function uploadFile(file, opts = {}) {      // opts.libId: the file alread
     let data = {};
     try { data = await resp.json(); } catch (e) {}
     if (!resp.ok) {
-      docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+      dropDoc(entry); renderChips(); forgetUnsaved(entry);
       notice(`${file.name}: ${data.detail || resp.statusText}`);
       status.textContent = "";
       return;
     }
-    Object.assign(entry, data, { busy: false });
+    Object.assign(entry, data, { name: file.name, busy: false });   // the server's copy may be "name.yaml.txt": the chip keeps the file's own name
     renderChips();
     status.textContent = `${file.name} attached.`;
     if (data.warnings && data.warnings.length) notice(`${file.name}: ` + data.warnings.join(' '));
   } catch (err) {
-    docs = docs.filter(d => d !== entry); renderChips(); forgetUnsaved(entry);
+    dropDoc(entry); renderChips(); forgetUnsaved(entry);
     notice(`${file.name}: upload failed (${err}).`);
     status.textContent = "";
   }
@@ -3205,7 +3258,7 @@ const _loading = {};
 function loadOnce(key, src) { return _loading[key] || (_loading[key] = loadScript(src).catch(e => { delete _loading[key]; throw e; })); }
 
 async function removeDoc(entry) {
-  docs = docs.filter(d => d !== entry);
+  dropDoc(entry);
   renderChips();
   forgetUnsaved(entry);                // removed before it was used in any chat: don't keep it in Files
   if (entry.doc_id) {
