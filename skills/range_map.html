@@ -12,6 +12,7 @@
   <div id="msg" class="rm-msg" role="status"></div>
   <section id="radius" hidden aria-label="Radius of action results">
     <div id="raRemoved" class="ra-removed" hidden></div>
+    <div id="raSample" class="ra-sample" hidden><b>Demo:</b> a sample result from a test file. The numbers are made up and do not change with your inputs.</div>
     <div id="raCards" class="ra-cards" role="list"></div>
     <div id="raError" class="ra-error" hidden><span>Couldn’t reach the tool.</span> <button type="button" id="raRetry">Try again</button></div>
     <div id="raCharts" hidden>
@@ -231,6 +232,8 @@
     $('raRemoved').hidden = !removed; $('raRemoved').textContent = removed;
     const cards = $('raCards'); cards.textContent = '';
     $('raError').hidden = res.state !== 'error';
+    $('raError').querySelector('span').textContent = res.error || 'Couldn\u2019t reach the tool.';
+    $('raSample').hidden = !res.sample || res.state !== 'done';                  // the demo page's made-up answer
     $('raCharts').hidden = true; $('raWork').hidden = true; $('raLeftOut').hidden = true;
     if (res.state === 'error') { cards.hidden = true; return; }
     cards.hidden = false;
@@ -325,7 +328,11 @@
     } else if (tab === 'steps') {
       if (!r.steps.length) body.appendChild(el('p', 'ra-empty', 'The tool sent no steps for this variant.'));
       const ol = el('ol', 'ra-steps');
-      r.steps.forEach(s => { const li = el('li', RA.boldStep(s) ? 'b' : '', s); ol.appendChild(li); });
+      r.steps.forEach(s => {                                    // the working first; the tool's notes in [brackets] on a smaller line
+        const p = RA.stepParts(s), li = el('li', RA.boldStep(s) ? 'b' : '', p.main);
+        if (p.notes.length) li.appendChild(el('div', 'ra-step-note', p.notes.join(' \u00b7 ')));
+        ol.appendChild(li);
+      });
       body.appendChild(ol);
     } else {
       if (!r.assumptions.length) body.appendChild(el('p', 'ra-empty', 'The tool listed no assumptions for this variant.'));

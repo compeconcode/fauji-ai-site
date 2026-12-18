@@ -76,7 +76,10 @@ body.rm.has-radius #below { max-height: none; overflow: visible; }
 /* ---------------- radius of action results (map page) ---------------- */
 .ra-h-sub { font-weight: 400; color: var(--ink2, #53606e); font-size: 12.5px; margin-left: 6px; }
 .ra-removed { font-size: 13px; color: var(--ink2, #53606e); margin: 0 0 8px; }
-.ra-removed[hidden], .ra-error[hidden], #raCharts[hidden], .ra-work[hidden], .ra-leftout[hidden] { display: none; }
+.ra-removed[hidden], .ra-sample[hidden], .ra-error[hidden], #raCharts[hidden], .ra-work[hidden], .ra-leftout[hidden] { display: none; }
+.ra-sample { font-size: 12.5px; line-height: 1.45; margin: 0 0 10px; padding: 7px 10px; border-radius: 8px;
+  background: var(--warn-soft, #fbf0dc); color: var(--ink, #0f1821); border: 1px solid rgba(154, 91, 0, .25); }
+.ra-step-note { font-size: 11.5px; line-height: 1.4; color: var(--ink3, #8590a0); font-weight: 400; margin-top: 2px; }
 .ra-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 12px; }
 .ra-cards.one { grid-template-columns: 1fr; }
 .ra-cards[hidden] { display: none; }

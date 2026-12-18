@@ -272,26 +272,36 @@
     stored.rings = ringsOf(res);
     try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(stored)); } catch (e) {}
     showRange(stored, true, focus);
-    // a result from the form goes with the next question, like a map
-    if (res.state === "done" && res.source === "form" && stored.base && stored.rings.length) setRangeMap(stored);
+    // a result from the form goes with the next question, like a map (never the demo's sample)
+    if (res.state === "done" && res.source === "form" && !res.sample && stored.base && stored.rings.length) setRangeMap(stored);
   }
+  const RADIUS_TIMEOUT_MS = Number(window.FAUJI_RADIUS_TIMEOUT_MS) || 60000;   // Calculate gives up after a minute (tests set less)
   async function runRadius(request) {
     if (!request || !Array.isArray(request.variants) || !request.variants.length) return;
     lastRadius = request;
     const token = ++radiusToken, labels = request.variants.map(v => v.label);
     setResults({ v: 1, state: "calculating", source: "form", labels, variants: [], removed: [] }, true);
-    let data = null;
+    let data = null, error = "Couldn't reach the tool.";
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), RADIUS_TIMEOUT_MS);
     try {
-      const r = await fetch(RADIUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+      const r = await fetch(RADIUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request), signal: ctrl.signal });
       if (r.ok) data = await r.json();
-    } catch (e) { data = null; }
+      else {                                                 // the server said why (for example "up to 6 variants")
+        let d = null; try { d = await r.json(); } catch (e) {}
+        if (d && typeof d.detail === "string" && d.detail.trim()) error = "The tool could not calculate: " + d.detail.trim().replace(/\.$/, "") + ".";
+      }
+    } catch (e) {
+      data = null;
+      if (e && e.name === "AbortError") error = "The tool did not answer within a minute.";
+    } finally { clearTimeout(timer); }
     if (token !== radiusToken) return;                       // a newer calculation was started
     if (!data || !Array.isArray(data.results) || !window.FaujiRadius) {
-      setResults({ v: 1, state: "error", source: "form", labels, variants: [], removed: [], error: "Couldn't reach the tool." });
+      setResults({ v: 1, state: "error", source: "form", labels, variants: [], removed: [], error });
       return;
     }
     const variants = window.FaujiRadius.fromResponse(data).map((v, i) => ({ label: v.label, result: v.raw, slot: i }));
-    setResults({ v: 1, state: "done", source: "form", variants, removed: [], selected: null });
+    // the demo page's stand-in answers with the sample file and says so ("sample": true): shown as a sample
+    setResults({ v: 1, state: "done", source: "form", variants, removed: [], selected: null, sample: data.sample === true });
   }
   function clearRadius() {
     radiusToken++; lastRadius = null;
