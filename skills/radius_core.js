@@ -20,8 +20,8 @@
   const DASH = ['', '9 6', '2 5', '14 5 3 5', '5 5', '12 4 2 4'];
   // Fuel use: the parts of a bar, in flight order. The five flight parts are one hue in steps (dark to light on a light
   // page, light to dark on a dark one, checked as an ordinal ramp); reserve and trapped fuel is grey.
-  const PARTS = [{ key: 'climb', name: 'Take-off and climb' }, { key: 'out', name: 'Cruise out' }, { key: 'combat', name: 'Combat' },
-                 { key: 'back', name: 'Cruise back' }, { key: 'land', name: 'Landing' }, { key: 'reserve', name: 'Reserve and trapped' }];
+  const PARTS = [{ key: 'climb', name: 'Take-off and climb' }, { key: 'out', name: 'Out to the target' }, { key: 'combat', name: 'Combat' },
+                 { key: 'back', name: 'Back to base' }, { key: 'land', name: 'Landing' }, { key: 'reserve', name: 'Reserve' }];
   const PART_COLORS = { light: ['#2c1f7a', '#45349e', '#6149c4', '#8068d8', '#a08ee6', '#c2c2c2'],
                         dark: ['#cfc6f6', '#b0a2f0', '#9280e8', '#7660dc', '#5c46c0', '#62615c'] };
   const INK = { light: { ink: '#1f1e1d', ink2: '#5f5e5a', grid: '#e3e1d9', axis: '#c2c2c2', surface: '#ffffff' },
@@ -34,7 +34,8 @@
     low_tsfc: 'Low-level TSFC', combat_time: 'Combat time', reserve_loiter: 'Reserve loiter time',
     reserve_loiter_time: 'Reserve loiter time', reserve_extra: 'Reserve extra', reserve_extra_pct: 'Reserve extra',
     takeoff_weight: 'Take-off weight', fuel_weight: 'Fuel weight', combat_fuel_flow: 'Combat fuel flow',
-    loiter_fuel_flow: 'Loiter fuel flow'
+    loiter_fuel_flow: 'Loiter fuel flow', empty_weight: 'Empty weight', combat_minutes: 'Combat time', reserve_minutes: 'Reserve time',
+    reserve_fuel_pct: 'Reserve fuel (%)', reserve_fuel_flow: 'Reserve fuel flow'
   };
 
   // ---------------------------------------------------------------- small helpers
@@ -51,7 +52,9 @@
   }
   const inputName = k => NAMES[k] || (String(k).charAt(0).toUpperCase() + String(k).slice(1)).replace(/_/g, ' ');
   // "low_speed (low-level dash speed)" -> "low-level dash speed"
-  const missingName = s => { const t = txt(s), m = /\(([^)]+)\)\s*$/.exec(t); return m ? m[1] : inputName(t.replace(/\s.*$/, '')).toLowerCase(); };
+  const lowerFirst = n => (/^[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n);
+  const midName = k => lowerFirst(inputName(k));        // inside a sentence: "weight of MK-82 x4", not "weight of mk-82 x4"
+  const missingName = s => { const t = txt(s), m = /\(([^)]+)\)\s*$/.exec(t); return m ? m[1] : midName(t.replace(/\s.*$/, '')); };
   function valueText(v, unit) {             // a value and its unit as people write them
     if (v == null || v === '') return '';
     let s = isNum(v) ? fmt(num(v), Math.abs(num(v)) < 10 ? 4 : 2) : txt(v);
@@ -195,6 +198,22 @@
     if (first && /^\s*fuel available/i.test(first)) { const q = qtys(first); if (q.length) return weightText(q[q.length - 1].v, q[q.length - 1].unit); }
     return '';
   }
+  // The card's fuel line: "Fuel for the mission: 2,837 of 3,311 kg" (the rest is the reserve, kept)
+  function fuelLine(res) {
+    const a = analyse(res);
+    if (a && a.fuelAvailable != null && a.fuelOnBoard != null && a.fuelOnBoard > a.fuelAvailable) {
+      if (a.unit === 'W0') return 'Fuel for the mission: ' + weightText(a.fuelAvailable, 'W0') + ' (' + fmt(a.fuelOnBoard * 100, 1) + '% on board)';
+      return 'Fuel for the mission: ' + fmt(Math.round(a.fuelAvailable)) + ' of ' + fmt(Math.round(a.fuelOnBoard)) + ' ' + a.unit;
+    }
+    const t = fuelAvailableText(res);
+    return t ? 'Fuel for the mission: ' + t : '';
+  }
+  // A step line for reading: the working, and the tool's notes in [brackets] (chart readings, the divisor) apart
+  function stepParts(s) {
+    const notes = [];
+    const main = txt(String(s).replace(/\s*\[([^\]]*)\]/g, (m, inner) => { const n = txt(inner).replace(/^\/\s*/, '\u00f7 '); if (n) notes.push(n); return ''; }));
+    return { main: main.charAt(0).toUpperCase() + main.slice(1), notes };
+  }
   // the reason for a zero radius: the last step line
   const zeroReason = res => txt(res && res.steps && res.steps.length ? res.steps[res.steps.length - 1] : '');
   // What a card shows: {kind: ok|missing|invalid|zero, big, small, lines[], badges[]}
@@ -202,11 +221,11 @@
     const r = v.result;
     if (r.status === 'ok') {
       const badges = [];
-      if (r.unverified.length) badges.push({ kind: 'warn', text: r.unverified.length + ' unverified', title: 'Not yet checked: ' + r.unverified.map(k => inputName(k).toLowerCase()).join(', ') });
+      if (r.unverified.length) badges.push({ kind: 'warn', text: r.unverified.length + ' unverified', title: 'Not yet checked: ' + r.unverified.map(midName).join(', ') });
       if (r.unused.length) badges.push({ kind: 'info', text: r.unused.length + ' not used', title: 'Given but not used: ' + r.unused.map(givenText).join(', ') });
-      const fuel = fuelAvailableText(r);
+      const fuel = fuelLine(r);
       const big = r.shown_in === 'km' ? fmtKm(r.radius_km) : fmtNm(r.radius_nm), small = r.shown_in === 'km' ? fmtNm(r.radius_nm) : fmtKm(r.radius_km);
-      return { kind: 'ok', big, small, lines: fuel ? ['Fuel: ' + fuel] : [], badges };
+      return { kind: 'ok', big, small, lines: fuel ? [fuel] : [], badges };
     }
     if (r.status === 'zero_radius') return { kind: 'zero', big: '0 nm', small: '', lines: [zeroReason(r) || 'No fuel is left for the mission.'], badges: [] };
     if (r.status === 'data_missing') return { kind: 'missing', big: 'Data missing', small: '', lines: r.missing.length ? ['Needs: ' + r.missing.map(missingName).join(', ')] : [], badges: [] };
@@ -273,75 +292,93 @@
     return rows.length * 18;
   }
 
-  // Mission profile: height (two levels, not to scale) against distance, base -> target -> base, one line per variant
+  // Mission profile: one row per variant. Left: out from the base to the target; right: back from the target to the
+  // base (the base at both outer edges). One distance scale for every row, so the rows compare; heights not to scale.
+  const fitText = (t, w, size) => { let s = String(t); if (textW(s, size) <= w) return s; while (s.length > 1 && textW(s + '\u2026', size) > w) s = s.slice(0, -1); return s.trimEnd() + '\u2026'; };
   function profileSvg(variants, opts) {
     const vs = variants.map((v, i) => ({ v, i: v.slot != null ? v.slot : i, a: analyse(v.result) })).filter(x => (x.v.result.status === 'ok' || x.v.result.status === 'zero_radius') && x.a);
-    const legendH = vs.length > 1 ? 18 * Math.ceil(vs.reduce((s, x) => s + 50 + textW(x.v.label, 11.5), 0) / Math.max(280, opts.width || 600)) + 6 : 0;
-    const c = chartBase(opts, 196 + legendH);
+    const W = Math.max(280, Math.round(opts.width || 600));
+    // wide enough for the longest name beside the rows (at most 30% of the width): names beside; otherwise above the rows
+    const need = Math.ceil(Math.max(60, ...vs.map(x => textW(x.v.label, 11.5)))) + 26;
+    const side = W >= 520 && need <= W * 0.3;
+    const LW = side ? need : 8, G = 24, Rm = 8;
+    const PW = (W - LW - G - Rm) / 2, headH = 24, rowH = side ? 58 : 74;
+    const cap = 'Dot: the target. Distance from the base, the same scale for every row (heights not to scale).';
+    const cap2 = ['Dot: the target. The same distance scale for every row.', 'Distance from the base; heights not to scale.'];
+    const oneLine = textW(cap, 11) <= W, axisH = oneLine ? 46 : 60;
+    const c = chartBase(opts, headH + Math.max(1, vs.length) * rowH + axisH);
     const { add, ink } = c;
-    if (vs.length > 1) legendRow(c, vs.map(x => ({ label: x.v.label, color: c.colors[x.i % 6], dash: DASH[x.i % 6] })), 9, 'line');
-    const L = 46, Rm = 14, top = legendH + 14, yHigh = top + 26, yLow = top + 104, base = yLow;
-    const maxD = Math.max(1, ...vs.map(x => 2 * (x.v.result.radius_nm || 0)));
-    const xs = d => L + (d / maxD) * (c.W - L - Rm);
-    // levels and axis
-    add('line', { x1: L, y1: yHigh, x2: c.W - Rm, y2: yHigh, stroke: ink.grid, 'stroke-width': 1 });
-    add('line', { x1: L, y1: yLow, x2: c.W - Rm, y2: yLow, stroke: ink.axis, 'stroke-width': 1 });
-    add('text', { x: L - 8, y: yHigh + 4, 'font-size': 11.5, fill: ink.ink2, 'text-anchor': 'end' }, null, 'High');
-    add('text', { x: L - 8, y: yLow + 4, 'font-size': 11.5, fill: ink.ink2, 'text-anchor': 'end' }, null, 'Low');
-    const step = niceStep(maxD, 5);
-    for (let d = 0; d <= maxD + 1e-9; d += step) {
-      const x = xs(d);
-      add('line', { x1: x, y1: yLow, x2: x, y2: yLow + 4, stroke: ink.axis, 'stroke-width': 1 });
-      add('text', { x, y: yLow + 17, 'font-size': 11, fill: ink.ink2, 'text-anchor': d === 0 ? 'start' : 'middle' }, null, d === 0 ? 'Base' : fmt(d) + ' nm');
-    }
-    add('text', { x: c.W - Rm, y: yLow + 34, 'font-size': 11, fill: ink.ink2, 'text-anchor': 'end' }, null,
-        'Distance flown, out to the target and back (heights not to scale)');
-    const levelY = lv => (/^LO/i.test(lv) ? yLow : yHigh);
-    const n = vs.length;
-    vs.forEach((x, k) => {
+    const xo = LW, xb = LW + PW + G, xm = xo + PW + G / 2;
+    const maxR = Math.max(1, ...vs.map(x => x.v.result.radius_nm || 0));
+    const outX = d => xo + (d / maxR) * PW, backX = d => xb + PW - (d / maxR) * PW;   // d: distance from the base
+    add('text', { x: xo + PW / 2, y: 15, 'font-size': 12, 'font-weight': 600, fill: ink.ink, 'text-anchor': 'middle' }, null, 'Out: base to target');
+    add('text', { x: xb + PW / 2, y: 15, 'font-size': 12, 'font-weight': 600, fill: ink.ink, 'text-anchor': 'middle' }, null, 'Back: target to base');
+    const yEnd = headH + vs.length * rowH;
+    const divider = (y1, y2) => add('line', { x1: xm, y1, x2: xm, y2, stroke: ink.axis, 'stroke-width': 1, 'stroke-dasharray': '3 4' });
+    if (side) divider(headH - 2, yEnd);                       // narrow: one piece per row, not through the names above the rows
+    vs.forEach((x, row) => {
       const r = x.v.result, R = r.radius_nm || 0, a = x.a, color = c.colors[x.i % 6], dash = DASH[x.i % 6];
+      const top = headH + row * rowH + (side ? 0 : 20), yH = top + 12, yL = top + 38;
       const prof = (r.profile || x.v.label || 'HI-HI-HI').toUpperCase().match(/(HI|LO)-(HI|LO)-(HI|LO)/) || ['', 'HI', 'HI', 'HI'];
-      const out = prof[1], mid = prof[2], back = prof[3];
-      const off = n > 1 ? (k - (n - 1) / 2) * 3.5 : 0;
-      const climb = Math.min(R * 0.12, R * 0.45), ease = Math.min(R * 0.06, R * 0.2);
-      const dashIn = r.inputs.find(p => p.key === 'low_dash_distance');
-      let dash_nm = dashIn && isNum(dashIn.value) ? num(dashIn.value) * (/km/i.test(dashIn.unit) ? 1 / KM_PER_NM : 1) : 50;
-      dash_nm = Math.max(0, Math.min(dash_nm, R * 0.6));
-      const pts = [[0, base]];
-      if (R <= 0) pts.push([0, base]);
-      else {
-        pts.push([climb, levelY(out)]);
-        if (mid !== out) { pts.push([R - dash_nm - ease, levelY(out)]); pts.push([R - dash_nm, levelY(mid)]); }
-        pts.push([R, levelY(mid)]);
-        if (back !== mid) { pts.push([R + dash_nm, levelY(mid)]); pts.push([R + dash_nm + ease, levelY(back)]); }
-        pts.push([2 * R - climb, levelY(back)]);
-        pts.push([2 * R, base]);
+      const Y = lv => (/^LO/i.test(lv) ? yL : yH), out = prof[1], atT = prof[2], back = prof[3];
+      [[xo, xo + PW], [xb, xb + PW]].forEach(([x1, x2]) => [yH, yL].forEach(y => add('line', { x1, y1: y, x2, y2: y, stroke: ink.grid, 'stroke-width': 1 })));
+      if (!side) divider(row ? yH - 8 : headH - 2, yL + 8);
+      // the row's name: a short line in the variant's colour and dash, the label and the radius
+      const rad = R > 0 ? fmtNm(R) : '0 nm', swatch = (x1, y) => add('line', { x1, y1: y, x2: x1 + 16, y2: y, stroke: color, 'stroke-width': 2.5,
+                                                                                'stroke-linecap': 'round', 'stroke-dasharray': dash || null });
+      if (side) {
+        swatch(0, yH - 4);
+        add('text', { x: 22, y: yH, 'font-size': 11.5, fill: ink.ink2 }, null, fitText(x.v.label, LW - 26, 11.5));
+        add('text', { x: 22, y: yH + 18, 'font-size': 12.5, 'font-weight': 600, fill: ink.ink }, null, rad);
+      } else {
+        swatch(xo, top - 9);
+        add('text', { x: xo + 22, y: top - 5, 'font-size': 11.5, fill: ink.ink2 }, null, fitText(x.v.label + ' \u00b7 ' + rad, W - 26, 11.5));
       }
-      const P = pts.map(p => [xs(p[0]), p[1] + (p[1] === base ? 0 : off)]);
-      add('path', { d: 'M' + P.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L'), fill: 'none', stroke: color, 'stroke-width': 2,
-                    'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': dash || null });
-      // the target: combat and stores dropped
-      const tx = xs(R), ty = levelY(mid) + off;
-      const drawn = vs.slice(0, k).filter(y => (y.v.result.radius_nm || 0) > 0);
-      if (R > 0) {                                                   // a zero radius reaches no target
-        add('line', { x1: tx, y1: ty - 9, x2: tx, y2: ty + 9, stroke: color, 'stroke-width': 2 });
-        if (!drawn.some(y => Math.abs(xs(y.v.result.radius_nm) - tx) <= 24))
-          add('text', { x: tx, y: top + 8, 'font-size': 11, 'font-weight': 600, fill: ink.ink, 'text-anchor': 'middle' }, null, 'Target');
+      const path = pts => add('path', { d: 'M' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L'), fill: 'none', stroke: color,
+                                        'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': dash || null });
+      const w = v => weightText(v, a.unit, a.w0), dropped = a.legs.some(g => g.phase === 'stores'), marks = [];
+      if (R > 0) {
+        const climb = R * 0.12, ease = R * 0.06;
+        const dashIn = r.inputs.find(q => q.key === 'low_dash_distance');
+        let dash_nm = dashIn && isNum(dashIn.value) ? num(dashIn.value) * (/km/i.test(dashIn.unit) ? 1 / KM_PER_NM : 1) : 50;
+        dash_nm = Math.max(0, Math.min(dash_nm, R * 0.6));
+        const o = [[0, yL], [climb, Y(out)]];                        // out: climb, cruise, (down to the low-level dash), the target
+        if (atT !== out) o.push([R - dash_nm - ease, Y(out)], [R - dash_nm, Y(atT)]);
+        o.push([R, Y(atT)]);
+        path(o.map(q => [outX(q[0]), q[1]]));
+        const bk = [[R, Y(atT)]];                                    // back: (the low-level dash, climb), cruise, descent to the base
+        if (back !== atT) bk.push([R - dash_nm, Y(atT)], [R - dash_nm - ease, Y(back)]);
+        bk.push([climb, Y(back)], [0, yL]);
+        path(bk.map(q => [backX(q[0]), q[1]]));
+        marks.push([outX(0), yL, 'Take-off: ' + w(a.points.takeoff)]);
+        if (a.points.topOfClimb != null) marks.push([outX(climb), Y(out), 'Top of climb: ' + w(a.points.topOfClimb)]);
+        marks.push([outX(R), Y(atT), 'At the target, ' + fmtNm(R) + ' from the base' + (a.points.targetBefore != null ? ': ' + w(a.points.targetBefore) + ' before combat' : ''), true]);
+        marks.push([backX(R), Y(atT), 'Leaving the target' + (a.points.targetAfter != null ? ': ' + w(a.points.targetAfter) + ' after combat' + (dropped ? ' and the stores released' : '') : ''), true]);
+        marks.push([backX(0), yL, 'Landing: ' + w(a.points.landing)]);
+      } else {
+        add('text', { x: xo + 8, y: yH + 16, 'font-size': 11.5, fill: ink.ink2 }, null, fitText('No fuel left to fly out: the radius is 0 nm', W - xo - 16, 11.5));
+        marks.push([outX(0), yL, 'Take-off: ' + w(a.points.takeoff)]);
       }
-      // hover points: the weight there
-      const w = v => weightText(v, a.unit, a.w0);
-      const label = x.v.label + ': ';
-      const marks = [[0, base, 'Take-off: ' + w(a.points.takeoff)]];
-      if (R > 0 && a.points.topOfClimb != null) marks.push([climb, levelY(out) + off, 'Top of climb: ' + w(a.points.topOfClimb)]);
-      if (R > 0) marks.push([R, ty, 'At the target: ' + (a.points.targetBefore != null ? w(a.points.targetBefore) + ' before combat' : '') +
-                                    (a.points.targetAfter != null ? (a.points.targetBefore != null ? ', ' : '') + w(a.points.targetAfter) + ' after combat and stores drop' : '')]);
-      marks.push([2 * R, base, 'Landing: ' + w(a.points.landing)]);
-      marks.forEach(m => {
+      marks.forEach(m => {                                     // only the target is a dot; the other points answer a hover
+        if (!m[3] && !opts.interactive) return;
         const g = add('g', { class: 'rc-pt', tabindex: opts.interactive ? 0 : null });
-        add('circle', { cx: xs(m[0]), cy: m[1], r: 4.5, fill: color, stroke: ink.surface, 'stroke-width': 2 }, g);
-        if (opts.interactive) { add('circle', { cx: xs(m[0]), cy: m[1], r: 11, fill: 'transparent' }, g); tip(c, g, label + m[2]); }
+        if (m[3]) add('circle', { cx: m[0], cy: m[1], r: 5, fill: color, stroke: ink.surface, 'stroke-width': 2 }, g);
+        if (opts.interactive) { add('circle', { cx: m[0], cy: m[1], r: 11, fill: 'transparent' }, g); tip(c, g, x.v.label + ': ' + m[2]); }
       });
     });
+    // the distance axis under each panel: the base at the outer edge
+    const yAx = yEnd + 6, step = niceStep(maxR, PW < 200 ? 2 : 4);
+    [[outX, xo, xo + PW, xo + PW, 'start'], [backX, xb, xb + PW, xb, 'end']].forEach(([X, x1, x2, inner, anchor0]) => {
+      add('line', { x1, y1: yAx, x2, y2: yAx, stroke: ink.axis, 'stroke-width': 1 });
+      for (let d = 0; d <= maxR + 1e-9; d += step) {
+        const x = X(d);
+        add('line', { x1: x, y1: yAx, x2: x, y2: yAx + 4, stroke: ink.axis, 'stroke-width': 1 });
+        if (d > 0 && Math.abs(x - inner) < 26) continue;            // no label crowding the middle
+        add('text', { x, y: yAx + 16, 'font-size': 11, fill: ink.ink2, 'text-anchor': d === 0 ? anchor0 : 'middle' }, null, d === 0 ? 'Base' : fmt(d) + ' nm');
+      }
+    });
+    (oneLine ? [cap] : cap2).forEach((t, i) =>
+      add('text', { x: W / 2, y: yAx + 34 + i * 14, 'font-size': 11, fill: ink.ink2, 'text-anchor': 'middle' }, null, fitText(t, W - 4, 11)));
     return { svg: c.svg, width: c.W, height: c.H, tips: c.tips };
   }
 
@@ -381,19 +418,21 @@
           node = add('path', { d: `M${x0},${by}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${bh - 2 * r}a${r},${r} 0 0 1 -${r},${r}h-${w - r}z`, fill: pc[s.j] });
         } else node = add('rect', { x: x0, y: by, width: w, height: bh, fill: pc[s.j] });
         const share = x.a.fuelOnBoard > 0 ? Math.round(s.raw / x.a.fuelOnBoard * 100) : 0;
-        if (opts.interactive) tip(c, node, x.v.label + ' \u00b7 ' + s.p.name + ': ' + show(s.raw, x.a) + ' (' + share + '% of the fuel on board)');
+        const legs = x.a.legs.filter(g => g.phase === s.p.key && g.fuel > 0);
+        const parts = legs.length > 1 ? ': ' + legs.map(g => g.name + ' ' + show(g.fuel, x.a)).join(', ') : '';
+        if (opts.interactive) tip(c, node, x.v.label + ' \u00b7 ' + s.p.name + ': ' + show(s.raw, x.a) + ' (' + share + '% of the fuel on board)' + parts);
       });
       add('text', { x: xs(at) + 6, y: by + 13, 'font-size': 11.5, fill: ink.ink }, null, pct ? fmt(val(x.a.fuelOnBoard, x.a), 1) + '%' : fmt(Math.round(x.a.fuelOnBoard)) + ' ' + x.a.unit);
     });
     add('text', { x: 0, y: c.H - 8, 'font-size': 11, fill: ink.ink2 }, null,
-        'Full bar: fuel on board' + (pct ? ', as % of take-off weight' : ' (' + unit + ')') + '. Reserve and trapped fuel is not burnt.');
+        'Full bar: fuel on board' + (pct ? ', as % of take-off weight' : ' (' + unit + ')') + '. The reserve is kept, not burnt.');
     return { svg: c.svg, width: c.W, height: c.H, tips: c.tips };
   }
 
   const api = { KM_PER_NM, MAX_VARIANTS, MAX_LOADS, PROFILES, STATUSES, COLORS, DASH, PARTS, PART_COLORS, INK,
-                txt, num, isNum, fmt, fmtNm, fmtKm, radiusText, inputName, missingName, valueText, givenText, removedLine,
+                txt, num, isNum, fmt, fmtNm, fmtKm, radiusText, inputName, midName, missingName, valueText, givenText, removedLine,
                 sourceKind, SOURCE_KIND_NAME, checkResult, fromResponse, fromChat, qtys, analyse, weightText, fuelAvailableText,
-                zeroReason, card, charted, boldStep, variantsOf, profileSvg, fuelSvg };
+                zeroReason, card, fuelLine, stepParts, charted, boldStep, variantsOf, profileSvg, fuelSvg };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.FaujiRadius = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -2422,7 +2422,7 @@ function radiusCard(got) {
       if (r.status !== 'zero_radius') card.classList.add('bad');
       titles.append(el('div', 'mc-title', 'Radius of action: ' + info.big), el('div', 'mc-sub', [r.profile, ...info.lines].filter(Boolean).join(' · ') || 'The radius could not be worked out.'));
     }
-    if (r.unverified.length) card.appendChild(el('div', 'mc-warn', '⚠ Not yet checked: ' + r.unverified.map(k => RA.inputName(k).toLowerCase()).join(', ') + '.'));
+    if (r.unverified.length) card.appendChild(el('div', 'mc-warn', '⚠ Not yet checked: ' + r.unverified.map(k => RA.midName(k)).join(', ') + '.'));
   } else {
     titles.append(el('div', 'mc-title', 'Radius of action: ' + vs.length + ' variants'),
                   el('div', 'mc-sub', vs.map(v => v.label + ': ' + (v.result.status === 'ok' ? RA.radiusText(v.result) : statusWord(v))).join(' · ')));
@@ -2480,7 +2480,7 @@ function reportWithRadius(raw, spec, msgs, msgIndex) {
                   rows: vs.map(v => {
                     const r = v.result, info = RA.card(v), notes = [];
                     if (r.status === 'ok') {
-                      if (r.unverified.length) notes.push('Not yet checked: ' + r.unverified.map(k => RA.inputName(k).toLowerCase()).join(', '));
+                      if (r.unverified.length) notes.push('Not yet checked: ' + r.unverified.map(k => RA.midName(k)).join(', '));
                       if (r.unused.length) notes.push('Given but not used: ' + r.unused.map(RA.givenText).join(', '));
                     } else notes.push(...info.lines);
                     return [v.label, r.status === 'ok' ? RA.radiusText(r) : info.big, r.status === 'ok' || r.status === 'zero_radius' ? RA.fuelAvailableText(r) : '', notes.join('. ')];
@@ -2495,17 +2495,22 @@ function reportWithRadius(raw, spec, msgs, msgIndex) {
     }
     const drawn = vs.filter(RA.charted).map(v => ({ label: v.label, slot: v.slot, result: v.raw }));
     if (drawn.length) {
-      blocks.push({ type: 'radius_chart', kind: 'profile', variants: drawn, caption: 'Mission profile: where the aircraft flies, out to the target and back (heights not to scale).' });
+      blocks.push({ type: 'radius_chart', kind: 'profile', variants: drawn, caption: 'Mission profile: out from the base to the target (left) and back (right), one row per variant, the same distance scale (heights not to scale).' });
       blocks.push({ type: 'radius_chart', kind: 'fuel', variants: drawn, caption: 'Fuel use: where the fuel goes. Full bar: the fuel on board.' });
     }
     const sections = [{ heading: 'Radius of action', blocks }];
-    vs.forEach(v => {
+    // The server's report already has the calculation (a "Calculation" or "Working" section): it is not repeated here
+    const hasWorking = (Array.isArray(data.sections) ? data.sections : []).some(x => x && /calculation|working/i.test(String(x.heading || '')));
+    if (!hasWorking) vs.forEach(v => {
       const r = v.result, b = [];
       if (!(r.inputs.length || r.steps.length || r.assumptions.length)) return;
       if (r.inputs.length) b.push({ type: 'table', columns: ['Input', 'Value', 'Source'], align: ['left', 'right', 'left'],
                                     rows: r.inputs.map(p => [RA.inputName(p.key) + (r.unverified.includes(p.key) ? ' (not yet checked)' : ''), RA.valueText(p.value, p.unit), p.source]) });
       if (r.unused.length) b.push({ type: 'paragraph', text: 'Given but not used: ' + r.unused.map(RA.givenText).join(', ') + '.' });
-      if (r.steps.length) { b.push({ type: 'heading', text: 'Calculation' }); b.push({ type: 'numbered', items: r.steps.map(x => RA.boldStep(x) ? '**' + x.trim() + '**' : x) }); }
+      if (r.steps.length) {                                   // each step's notes from the tool ([brackets]) after it, in italics
+        const item = x => { const q = RA.stepParts(x), main = RA.boldStep(x) ? '**' + q.main + '**' : q.main; return q.notes.length ? main + ' *(' + q.notes.join('; ') + ')*' : main; };
+        b.push({ type: 'heading', text: 'Calculation' }); b.push({ type: 'numbered', items: r.steps.map(item) });
+      }
       if (r.assumptions.length) { b.push({ type: 'heading', text: 'Assumptions' }); b.push({ type: 'bullets', items: r.assumptions }); }
       sections.push({ heading: 'Working: ' + v.label, blocks: b });
     });
@@ -4413,6 +4418,10 @@ function mockServer(url, init) {
     });
   }
   if (path.includes('/skills/route')) return json({ skill: 'none' });
+  if (path.endsWith('/tools/radius_of_action')) {         // Calculate in the demo: the guide's sample result, marked as a sample
+    return fetch('skills/data/radius_of_action_mock.json', { cache: 'no-store' }).then(r => r.json())
+      .then(d => json(Object.assign({}, d, { sample: true }))).catch(() => json({ detail: 'the demo sample could not be read' }, 503));
+  }
   if (path.endsWith('/feedback')) {        // the vote is kept with the answer, as the real server does
     const b = JSON.parse(init.body || '{}'), db = demoDb();
     Object.values(db).forEach(c => c.messages.forEach(m => { if (m.turn_id && m.turn_id === b.turn_id) m.vote = b.vote; }));
