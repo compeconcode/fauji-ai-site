@@ -287,6 +287,7 @@
     lo.textContent = left.length ? 'Not in the charts: ' + left.map(v => v.label + ' (' + why(v) + ')').join(', ') + '.' : '';
     if (!shown.length) return;
     const width = Math.max(300, $('radius').clientWidth || 600), m = mode();
+    lastLayout = m + ':' + ($('radius').clientWidth || 0);   // drawn while hidden (width 0): redrawn when the panel shows again
     [['raProfile', RA.profileSvg], ['raFuel', RA.fuelSvg]].forEach(([id, fn]) => {
       const box = $(id); box.textContent = '';
       const got = fn(shown, { doc: document, mode: m, width, interactive: true });
@@ -401,7 +402,7 @@
     if (e.data.type === 'range-update') draw();
   });
   // the page's width or theme changed (the chat page sends "resize" after a theme change): redraw the charts and map
-  let resizeTimer = null, lastLayout = '';
+  var resizeTimer = null, lastLayout = '';
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
@@ -410,6 +411,9 @@
       if (key !== lastLayout) { lastLayout = key; const res = readResults(); if (res && res.state === 'done') draw(); }
     }, 120);
   });
+  // The panel can be hidden and shown again (a report preview, the panel closed): a window "resize" does not always come,
+  // so the results' own size is watched too. Only a new width redraws (the check above).
+  if (window.ResizeObserver) new ResizeObserver(() => window.dispatchEvent(new Event('resize'))).observe($('radius'));
   window.FaujiRangeMapReady = true;
   draw();
   setTimeout(() => map.invalidateSize(), 50);
