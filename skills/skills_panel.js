@@ -25,8 +25,7 @@
    Radius of action (was "Range map"; its code name is still range_map; range_form.html + range_map.html, maths in
    range_core.js and radius_core.js): the Inputs page posts {type:"range-show", spec} with the base and the places to
    check, and {type:"radius-calc", request} when Calculate is pressed. The request goes to POST /tools/radius_of_action
-   (the "Radius of action tool: frontend guide"); until the server has it, the guide's sample response is read from
-   skills/data/radius_of_action_mock.json. The results are stored in sessionStorage["radiusResults"], their rings (one
+   (the "Radius of action tool: frontend guide"). The results are stored in sessionStorage["radiusResults"], their rings (one
    per variant with a radius) in sessionStorage["rangeMap"], and the map page draws both. A point clicked on the map
    comes back as {type:"range-pick"} and is passed on to the Inputs page. A radius result in the chat opens here with
    window.openRadiusResults(); a ```fauji-map card in the chat opens its map with window.openRangeMap(spec). */
@@ -44,10 +43,6 @@
   const RANGE_KEY = "rangeMap";            // read by range_map.html and range_form.html
   const RES_KEY = "radiusResults";         // the radius of action results, read by range_map.html
   const RADIUS_URL = CHAT_URL.replace(/\/chat$/, "/tools/radius_of_action");
-  const RADIUS_MOCK = "skills/data/radius_of_action_mock.json";
-  // The guide: the endpoint comes later; until then the mock response from a local file. To use the server, set this to
-  // true (tests turn it on with window.FAUJI_RADIUS_SERVER = true before the page loads).
-  const RADIUS_USE_SERVER = window.FAUJI_RADIUS_SERVER === true;
 
   const $ = id => document.getElementById(id);
   const layout = $("layout"), panel = $("sidePanel"), divider = $("spDivider");
@@ -277,8 +272,8 @@
     stored.rings = ringsOf(res);
     try { sessionStorage.setItem(RANGE_KEY, JSON.stringify(stored)); } catch (e) {}
     showRange(stored, true, focus);
-    // a real result from the form goes with the next question, like a map (never the sample)
-    if (res.state === "done" && !res.sample && res.source === "form" && stored.base && stored.rings.length) setRangeMap(stored);
+    // a result from the form goes with the next question, like a map
+    if (res.state === "done" && res.source === "form" && stored.base && stored.rings.length) setRangeMap(stored);
   }
   async function runRadius(request) {
     if (!request || !Array.isArray(request.variants) || !request.variants.length) return;
@@ -287,9 +282,7 @@
     setResults({ v: 1, state: "calculating", source: "form", labels, variants: [], removed: [] }, true);
     let data = null;
     try {
-      const r = RADIUS_USE_SERVER
-        ? await fetch(RADIUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) })
-        : await fetch(RADIUS_MOCK, { cache: "no-store" });
+      const r = await fetch(RADIUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
       if (r.ok) data = await r.json();
     } catch (e) { data = null; }
     if (token !== radiusToken) return;                       // a newer calculation was started
@@ -298,7 +291,7 @@
       return;
     }
     const variants = window.FaujiRadius.fromResponse(data).map((v, i) => ({ label: v.label, result: v.raw, slot: i }));
-    setResults({ v: 1, state: "done", source: "form", sample: !RADIUS_USE_SERVER, variants, removed: [], selected: null });
+    setResults({ v: 1, state: "done", source: "form", variants, removed: [], selected: null });
   }
   function clearRadius() {
     radiusToken++; lastRadius = null;
@@ -309,7 +302,7 @@
   window.openRadiusResults = got => {
     if (!mapsOn() || !got || !Array.isArray(got.variants) || !got.variants.length) return;
     radiusToken++;
-    const res = { v: 1, state: "done", source: "chat", sample: false, removed: got.removed || [], selected: null,
+    const res = { v: 1, state: "done", source: "chat", removed: got.removed || [], selected: null,
                   variants: got.variants.map((v, i) => ({ label: v.label, result: v.raw || {}, slot: i })) };
     try { sessionStorage.setItem(RES_KEY, JSON.stringify(res)); } catch (e) { return; }
     const stored = readStored() || { places: [] };           // the base and places the user picked stay
@@ -606,8 +599,7 @@
         "Advanced (optional): combat time, reserves, low-level dash distance, weights, cruise speed, TSFC, L/D and fuel flows. Not used yet: the server picks these values itself.",
         "Places to check (optional), up to 20."
       ],
-      assumptions: "Note: until the server's calculation is ready, Calculate shows a sample result from a test file; radius results in the chat come from the server. " +
-                   "The tool assumes straight flight out and back with no wind. Bases and borders come from public sources and are approximate.",
+      assumptions: "The tool assumes straight flight out and back with no wind. Bases and borders come from public sources and are approximate.",
       after: "A radius result in the chat stays there as a card; its Open button shows it here again. A report asked for afterwards includes the map, the results, both charts and the working."
     }
   };

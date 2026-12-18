@@ -12,7 +12,6 @@
   <div id="msg" class="rm-msg" role="status"></div>
   <section id="radius" hidden aria-label="Radius of action results">
     <div id="raRemoved" class="ra-removed" hidden></div>
-    <div id="raSample" class="ra-sample" hidden><b>Sample result</b> from a test file: made-up numbers that do not change with your inputs.</div>
     <div id="raCards" class="ra-cards" role="list"></div>
     <div id="raError" class="ra-error" hidden><span>Couldn’t reach the tool.</span> <button type="button" id="raRetry">Try again</button></div>
     <div id="raCharts" hidden>
@@ -230,7 +229,6 @@
     variants.forEach((v, i) => { if (v.slot == null) v.slot = i; });
     const removed = res.source === 'chat' ? RA.removedLine(res.removed) : '';
     $('raRemoved').hidden = !removed; $('raRemoved').textContent = removed;
-    $('raSample').hidden = !res.sample || res.state !== 'done';
     const cards = $('raCards'); cards.textContent = '';
     $('raError').hidden = res.state !== 'error';
     $('raCharts').hidden = true; $('raWork').hidden = true; $('raLeftOut').hidden = true;
